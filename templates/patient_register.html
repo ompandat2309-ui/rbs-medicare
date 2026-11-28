@@ -1,0 +1,92 @@
+
+{% extends "base.html" %}
+
+{% block title %}Patient Registration | RBS MEDICARE{% endblock %}
+
+{% block auth_content %}
+
+<div style="max-width:550px; margin:40px auto; padding:30px;
+background:#fff; border-radius:15px; color:#172033;">
+
+    <h2>Patient Registration</h2>
+    <p>Create your RBS MEDICARE patient account.</p>
+
+    <form method="POST" action="{{ url_for('patient_register') }}">
+
+        <label>Full Name *</label>
+        <input type="text" name="name" required>
+
+        <label>Age *</label>
+        <input type="number" name="age" min="1" max="120" required>
+
+        <label>Gender *</label>
+        <select name="gender" required>
+            <option value="">Select Gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+        </select>
+
+        <label>Phone Number *</label>
+        <input type="tel" name="phone" required>
+
+        <label>Email *</label>
+        <input type="email" name="email" required>
+
+        <label>Address</label>
+        <textarea name="address" rows="3"></textarea>
+
+        <hr>
+
+        <h3>Create Login Details</h3>
+
+        <label>Username *</label>
+        <input type="text" name="username" required>
+
+        <label>Password *</label>
+        <input type="password" name="password" minlength="8" required>
+
+        <label>Confirm Password *</label>
+        <input type="password" name="confirm_password" minlength="8" required>
+
+        <button type="submit">Register as Patient</button>
+
+    </form>
+
+    <p style="margin-top:20px;">
+        Already have an account?
+        <a href="{{ url_for('patient_login') }}">Login here</a>
+    </p>
+
+</div>
+
+<style>
+form label {
+    display:block;
+    margin-top:15px;
+    font-weight:600;
+}
+
+form input, form select, form textarea {
+    width:100%;
+    padding:12px;
+    margin-top:6px;
+    border:1px solid #ccc;
+    border-radius:7px;
+    box-sizing:border-box;
+}
+
+form button {
+    width:100%;
+    padding:14px;
+    margin-top:22px;
+    background:#0d9488;
+    color:white;
+    border:0;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+}
+</style>
+
+{% endblock %}

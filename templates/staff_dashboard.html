@@ -1,0 +1,38 @@
+
+{% extends "base.html" %}
+
+{% block title %}Staff Dashboard | RBS MEDICARE{% endblock %}
+
+{% block auth_content %}
+
+<div style="max-width:900px; margin:50px auto; padding:30px;
+background:#fff; border-radius:15px; color:#172033;">
+
+    <h1>Welcome to RBS MEDICARE</h1>
+
+    <h3>Staff Dashboard</h3>
+
+    <p>
+        Hello, {{ session.get('staff_username') }}!
+    </p>
+
+    <p>
+        Your Role:
+        <strong>{{ session.get('staff_role') }}</strong>
+    </p>
+
+    <hr>
+
+    <h3>Account Status</h3>
+    <p>Your staff account is active and approved.</p>
+
+    <a href="{{ url_for('staff_logout') }}"
+       style="display:inline-block; padding:12px 22px;
+       background:#dc3545; color:white; text-decoration:none;
+       border-radius:7px;">
+        Logout
+    </a>
+
+</div>
+
+{% endblock %}

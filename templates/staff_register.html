@@ -1,0 +1,84 @@
+
+{% extends "base.html" %}
+
+{% block title %}Staff Registration | RBS MEDICARE{% endblock %}
+
+{% block auth_content %}
+
+<div style="max-width:500px; margin:50px auto; padding:30px;
+background:#fff; border-radius:15px; color:#172033;">
+
+    <h2>Staff Registration</h2>
+    <p>Create your RBS MEDICARE staff account.</p>
+
+    <form method="POST" action="{{ url_for('staff_register') }}">
+
+        <label>Full Name</label>
+        <input type="text" name="name" required>
+
+        <label>Username</label>
+        <input type="text" name="username" required>
+
+        <label>Email</label>
+        <input type="email" name="email" required>
+
+        <label>Phone</label>
+        <input type="tel" name="phone" required>
+
+        <label>Staff Role</label>
+        <select name="role" required>
+            <option value="">Select your role</option>
+            <option value="Doctor">Doctor</option>
+            <option value="Receptionist">Receptionist</option>
+            <option value="Nurse">Nurse</option>
+            <option value="Accountant">Accountant</option>
+            <option value="Other Staff">Other Staff</option>
+        </select>
+
+        <label>Password</label>
+        <input type="password" name="password" minlength="8" required>
+
+        <label>Confirm Password</label>
+        <input type="password" name="confirm_password" minlength="8" required>
+
+        <button type="submit">Register as Staff</button>
+
+    </form>
+
+    <p style="margin-top:20px;">
+        Already registered?
+        <a href="{{ url_for('login') }}">Go to Login</a>
+    </p>
+
+    <p>Registration requires Admin approval.</p>
+
+</div>
+
+<style>
+form label {
+    display:block;
+    margin-top:15px;
+    font-weight:600;
+}
+form input, form select {
+    width:100%;
+    padding:12px;
+    margin-top:6px;
+    border:1px solid #ccc;
+    border-radius:7px;
+    box-sizing:border-box;
+}
+form button {
+    width:100%;
+    padding:14px;
+    margin-top:22px;
+    background:#0d9488;
+    color:white;
+    border:0;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+}
+</style>
+
+{% endblock %}

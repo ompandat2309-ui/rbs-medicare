@@ -1,0 +1,86 @@
+
+{% extends "base.html" %}
+
+{% block title %}Patient Dashboard | RBS MEDICARE{% endblock %}
+
+{% block auth_content %}
+
+<div style="max-width:950px; margin:40px auto; padding:30px;
+background:#fff; border-radius:15px; color:#172033;">
+
+    <h1>Welcome, {{ patient.name }}!</h1>
+    <p>Your Personal Patient Dashboard</p>
+
+    <hr>
+
+    <h2>My Profile</h2>
+
+    <p><strong>Name:</strong> {{ patient.name }}</p>
+    <p><strong>Age:</strong> {{ patient.age }}</p>
+    <p><strong>Gender:</strong> {{ patient.gender }}</p>
+    <p><strong>Phone:</strong> {{ patient.phone }}</p>
+    <p><strong>Email:</strong> {{ patient.email }}</p>
+    <p><strong>Address:</strong> {{ patient.address or "Not provided" }}</p>
+
+    <hr>
+
+    <h2>My Appointments</h2>
+
+    {% if appointments %}
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+
+            <tr style="background:#e6f4f1;">
+                <th style="padding:12px;">Doctor</th>
+                <th style="padding:12px;">Date</th>
+                <th style="padding:12px;">Time</th>
+                <th style="padding:12px;">Reason</th>
+                <th style="padding:12px;">Status</th>
+            </tr>
+
+            {% for appointment in appointments %}
+            <tr>
+                <td style="padding:12px;">
+                    {{ appointment.doctor.name }}
+                </td>
+
+                <td style="padding:12px;">
+                    {{ appointment.appointment_date }}
+                </td>
+
+                <td style="padding:12px;">
+                    {{ appointment.appointment_time }}
+                </td>
+
+                <td style="padding:12px;">
+                    {{ appointment.reason or "N/A" }}
+                </td>
+
+                <td style="padding:12px;">
+                    {{ appointment.status }}
+                </td>
+            </tr>
+            {% endfor %}
+
+        </table>
+    </div>
+
+    {% else %}
+
+    <p>You have no appointments yet.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <a href="{{ url_for('patient_logout') }}"
+       style="display:inline-block; padding:12px 22px;
+       background:#dc3545; color:white; text-decoration:none;
+       border-radius:7px;">
+        Logout
+    </a>
+
+</div>
+
+{% endblock %}

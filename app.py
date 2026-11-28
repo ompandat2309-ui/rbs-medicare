@@ -3,7 +3,7 @@ from functools import wraps
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Admin, Patient, Doctor, Appointment, Bill
+from models import db, Admin, Patient, Doctor, Appointment, Bill, Staff, PatientAccount
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-key-for-production")
@@ -19,20 +19,53 @@ def login_required(view):
         return view(*args, **kwargs)
     return wrapped
 
+
+def staff_login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "staff_id" not in session:
+            return redirect(url_for("staff_login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def patient_login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "patient_account_id" not in session:
+            return redirect(url_for("patient_login"))
+        return view(*args, **kwargs)
+    return wrapped
+
 @app.context_processor
 def inject_year():
     return {"current_year": datetime.now().year}
 
+
 def seed_database():
     db.create_all()
-    if not Admin.query.filter_by(username="admin").first():
-        admin = Admin(username="admin", password_hash=generate_password_hash("admin123"))
-        db.session.add(admin)
+
+    admin_username = os.environ.get("ADMIN_USERNAME")
+    admin_password = os.environ.get("ADMIN_PASSWORD")
+
+    if admin_username and admin_password:
+        admin = Admin.query.first()
+
+        if admin:
+            admin.username = admin_username
+            admin.password_hash = generate_password_hash(admin_password)
+        else:
+            admin = Admin(
+                username=admin_username,
+                password_hash=generate_password_hash(admin_password)
+            )
+            db.session.add(admin)
+
         db.session.commit()
 
 with app.app_context():
     seed_database()
-
+    
 @app.route("/")
 def index():
     return redirect(url_for("dashboard") if "admin_id" in session else url_for("login"))
@@ -50,12 +83,212 @@ def login():
             return redirect(url_for("dashboard"))
         flash("Invalid username or password.", "danger")
     return render_template("login.html")
+ 
+@app.route("/staff/register", methods=["GET", "POST"])
+def staff_register():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        username = request.form.get("username", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        phone = request.form.get("phone", "").strip()
+        role = request.form.get("role", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        allowed_roles = [
+            "Doctor", "Receptionist", "Nurse",
+            "Accountant", "Other Staff"
+        ]
+
+        if not all([name, username, email, phone, role, password]):
+            flash("Please fill in all required fields.", "danger")
+        elif role not in allowed_roles:
+            flash("Invalid staff role selected.", "danger")
+        elif len(password) < 8:
+            flash("Password must be at least 8 characters.", "danger")
+        elif password != confirm_password:
+            flash("Passwords do not match.", "danger")
+        elif Staff.query.filter_by(username=username).first():
+            flash("Username already exists.", "danger")
+        elif Staff.query.filter_by(email=email).first():
+            flash("Email already registered.", "danger")
+        else:
+            staff = Staff(
+                name=name,
+                username=username,
+                email=email,
+                phone=phone,
+                role=role,
+                password_hash=generate_password_hash(password),
+                is_approved=False
+            )
+            db.session.add(staff)
+            db.session.commit()
+            flash("Registration submitted! Wait for Admin approval.", "success")
+            return redirect(url_for("staff_register"))
+
+    return render_template("staff_register.html")
+
+
+@app.route("/staff/login", methods=["GET", "POST"])
+def staff_login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        staff = Staff.query.filter_by(username=username).first()
+
+        if not staff or not check_password_hash(staff.password_hash, password):
+            flash("Invalid username or password.", "danger")
+
+        elif not staff.is_approved:
+            flash("Your account is waiting for Admin approval.", "warning")
+
+        else:
+            session.clear()
+            session["staff_id"] = staff.id
+            session["staff_username"] = staff.username
+            session["staff_role"] = staff.role
+
+            flash("Welcome to RBS MEDICARE!", "success")
+            return redirect(url_for("staff_dashboard"))
+
+    return render_template("staff_login.html")
+
+
+@app.route("/staff/dashboard")
+@staff_login_required
+def staff_dashboard():
+    return render_template("staff_dashboard.html")
 
 @app.route("/logout")
 def logout():
     session.clear()
     flash("You have been logged out.", "info")
     return redirect(url_for("login"))
+
+
+@app.route("/staff/logout")
+def staff_logout():
+    session.pop("staff_id", None)
+    session.pop("staff_username", None)
+    session.pop("staff_role", None)
+
+    flash("You have been logged out.", "info")
+    return redirect(url_for("staff_login"))
+
+
+@app.route("/patient/register", methods=["GET", "POST"])
+def patient_register():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        age_text = request.form.get("age", "").strip()
+        gender = request.form.get("gender", "").strip()
+        phone = request.form.get("phone", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        address = request.form.get("address", "").strip()
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not all([name, age_text, gender, phone, email, username, password]):
+            flash("Please fill in all required fields.", "danger")
+
+        else:
+            try:
+                age = int(age_text)
+            except ValueError:
+                age = 0
+
+            if age < 1 or age > 120:
+                flash("Please enter a valid age.", "danger")
+
+            elif len(password) < 8:
+                flash("Password must be at least 8 characters.", "danger")
+
+            elif password != confirm_password:
+                flash("Passwords do not match.", "danger")
+
+            elif PatientAccount.query.filter_by(username=username).first():
+                flash("Username already exists.", "danger")
+
+            elif PatientAccount.query.filter_by(email=email).first():
+                flash("Email already registered.", "danger")
+
+            else:
+                patient = Patient(
+                    name=name,
+                    age=age,
+                    gender=gender,
+                    phone=phone,
+                    email=email,
+                    address=address
+                )
+
+                db.session.add(patient)
+                db.session.flush()
+
+                account = PatientAccount(
+                    patient_id=patient.id,
+                    username=username,
+                    email=email,
+                    password_hash=generate_password_hash(password)
+                )
+
+                db.session.add(account)
+                db.session.commit()
+
+                flash("Registration successful! Please login.", "success")
+                return redirect(url_for("patient_login"))
+
+    return render_template("patient_register.html")
+
+
+@app.route("/patient/login", methods=["GET", "POST"])
+def patient_login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        account = PatientAccount.query.filter_by(username=username).first()
+
+        if not account or not check_password_hash(account.password_hash, password):
+            flash("Invalid username or password.", "danger")
+
+        else:
+            session.clear()
+            session["patient_account_id"] = account.id
+            session["patient_id"] = account.patient_id
+            session["patient_username"] = account.username
+
+            flash("Welcome to RBS MEDICARE!", "success")
+            return redirect(url_for("patient_dashboard"))
+
+    return render_template("patient_login.html")
+
+
+@app.route("/patient/dashboard")
+@patient_login_required
+def patient_dashboard():
+    patient = Patient.query.get_or_404(session["patient_id"])
+
+    return render_template(
+        "patient_dashboard.html",
+        patient=patient,
+        appointments=patient.appointments
+    )
+
+
+@app.route("/patient/logout")
+def patient_logout():
+    session.pop("patient_account_id", None)
+    session.pop("patient_id", None)
+    session.pop("patient_username", None)
+
+    flash("You have been logged out.", "info")
+    return redirect(url_for("patient_login"))
+
+
 
 @app.route("/dashboard")
 @login_required
