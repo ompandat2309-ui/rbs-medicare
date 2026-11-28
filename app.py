@@ -297,6 +297,103 @@ def patient_dashboard():
     )
 
 
+@app.route("/patient/book-appointment", methods=["GET", "POST"])
+@patient_login_required
+
+
+def patient_book_appointment():
+    doctors = Doctor.query.order_by(Doctor.name).all()
+
+    if request.method == "POST":
+        doctor_id = request.form.get("doctor_id", type=int)
+        appointment_date = request.form.get("appointment_date", "")
+        appointment_time = request.form.get("appointment_time", "")
+        reason = request.form.get("reason", "").strip()
+
+        doctor = db.session.get(Doctor, doctor_id)
+
+        if not doctor:
+            flash("Please select a valid doctor.", "danger")
+
+        else:
+            try:
+                selected_datetime = datetime.strptime(
+                    f"{appointment_date} {appointment_time}",
+                    "%Y-%m-%d %H:%M"
+                )
+
+                if selected_datetime <= datetime.now():
+                    flash("Please select a future date and time.", "danger")
+
+                else:
+                    # Check doctor's available days
+                    if doctor.available_days:
+                        available_days = [
+                            day.strip().lower()
+                            for day in doctor.available_days.split(",")
+                        ]
+
+                        selected_day = selected_datetime.strftime("%A").lower()
+
+                        if selected_day not in available_days:
+                            flash(
+                                "Doctor is not available on this day.",
+                                "danger"
+                            )
+                            return render_template(
+                                "patient_book_appointment.html",
+                                doctors=doctors,
+                                today=datetime.now().strftime("%Y-%m-%d")
+                            )
+
+                    # Check duplicate appointment slot
+                    existing_appointment = Appointment.query.filter(
+                        Appointment.doctor_id == doctor.id,
+                        Appointment.appointment_date == appointment_date,
+                        Appointment.appointment_time == appointment_time,
+                        Appointment.status.in_(["Pending", "Scheduled"])
+                    ).first()
+
+                    if existing_appointment:
+                        flash(
+                            "This doctor already has an appointment "
+                            "at the selected time. Please choose another slot.",
+                            "danger"
+                        )
+
+                    else:
+                        appointment = Appointment(
+                            patient_id=session["patient_id"],
+                            doctor_id=doctor.id,
+                            appointment_date=appointment_date,
+                            appointment_time=appointment_time,
+                            reason=reason,
+                            status="Pending"
+                        )
+
+                        db.session.add(appointment)
+                        db.session.commit()
+
+                        flash(
+                            "Appointment request submitted! "
+                            "Please wait for Admin approval.",
+                            "success"
+                        )
+                        return redirect(url_for("patient_dashboard"))
+
+            except ValueError:
+                flash(
+                    "Please enter a valid appointment date and time.",
+                    "danger"
+                )
+
+    return render_template(
+        "patient_book_appointment.html",
+        doctors=doctors,
+        today=datetime.now().strftime("%Y-%m-%d")
+    )
+
+
 @app.route("/patient/logout")
 def patient_logout():
     session.pop("patient_account_id", None)
@@ -418,16 +515,22 @@ def appointments():
                            patients=Patient.query.order_by(Patient.name).all(),
                            doctors=Doctor.query.order_by(Doctor.name).all())
 
+
 @app.route("/appointments/<int:appointment_id>/status", methods=["POST"])
 @login_required
 def appointment_status(appointment_id):
     appointment = Appointment.query.get_or_404(appointment_id)
     status = request.form.get("status")
-    if status in ["Scheduled", "Completed", "Cancelled"]:
+
+    if status in ["Pending", "Scheduled", "Completed", "Cancelled"]:
         appointment.status = status
         db.session.commit()
-        flash("Appointment status updated.", "success")
+        flash("Appointment status updated successfully.", "success")
+    else:
+        flash("Invalid appointment status.", "danger")
+
     return redirect(url_for("appointments"))
+
 
 @app.route("/billing", methods=["GET", "POST"])
 @login_required

@@ -24,6 +24,14 @@ background:#fff; border-radius:15px; color:#172033;">
 
     <hr>
 
+    <a href="{{ url_for('patient_book_appointment') }}"
+       style="display:inline-block; padding:13px 24px;
+       background:#087f70; color:white; text-decoration:none;
+       border-radius:7px; margin:10px 0 20px;">
+        <i class="fa-solid fa-calendar-plus"></i>
+        Book New Appointment
+    </a>
+
     <h2>My Appointments</h2>
 
     {% if appointments %}
@@ -40,7 +48,9 @@ background:#fff; border-radius:15px; color:#172033;">
             </tr>
 
             {% for appointment in appointments %}
-            <tr>
+
+            <tr style="border-bottom:1px solid #ddd;">
+
                 <td style="padding:12px;">
                     {{ appointment.doctor.name }}
                 </td>
@@ -58,9 +68,49 @@ background:#fff; border-radius:15px; color:#172033;">
                 </td>
 
                 <td style="padding:12px;">
+
+                    {% if appointment.status == "Pending" %}
+
+                    <span style="background:#fff3cd; color:#856404;
+                    padding:6px 12px; border-radius:20px;
+                    font-size:13px; font-weight:bold;">
+                        Pending
+                    </span>
+
+                    {% elif appointment.status == "Scheduled" %}
+
+                    <span style="background:#d4edda; color:#155724;
+                    padding:6px 12px; border-radius:20px;
+                    font-size:13px; font-weight:bold;">
+                        Approved
+                    </span>
+
+                    {% elif appointment.status == "Completed" %}
+
+                    <span style="background:#d1ecf1; color:#0c5460;
+                    padding:6px 12px; border-radius:20px;
+                    font-size:13px; font-weight:bold;">
+                        Completed
+                    </span>
+
+                    {% elif appointment.status == "Cancelled" %}
+
+                    <span style="background:#f8d7da; color:#721c24;
+                    padding:6px 12px; border-radius:20px;
+                    font-size:13px; font-weight:bold;">
+                        Rejected / Cancelled
+                    </span>
+
+                    {% else %}
+
                     {{ appointment.status }}
+
+                    {% endif %}
+
                 </td>
+
             </tr>
+
             {% endfor %}
 
         </table>

@@ -1,16 +1,202 @@
-{% extends "base.html" %}{% block title %}Appointments | MediCare{% endblock %}{% block page_heading %}Appointment Management{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Appointments | MediCare{% endblock %}
+
+{% block page_heading %}Appointment Management{% endblock %}
+
 {% block content %}
-<div class="page-intro"><div><h3>Appointments</h3><p>Schedule and track patient visits.</p></div></div>
-<div class="panel"><div class="panel-heading"><div><h3>Schedule Appointment</h3><p>Choose a patient, doctor and appointment slot</p></div></div>
-{% if patients and doctors %}<form method="POST" class="form-grid four-fields">
-<div class="field"><label>Patient *</label><select name="patient_id" required><option value="">Select patient</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
-<div class="field"><label>Doctor *</label><select name="doctor_id" required><option value="">Select doctor</option>{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }} — {{ d.specialization }}</option>{% endfor %}</select></div>
-<div class="field"><label>Date *</label><input type="date" name="appointment_date" required></div>
-<div class="field"><label>Time *</label><input type="time" name="appointment_time" required></div>
-<div class="field full-field"><label>Reason / Notes</label><input name="reason" placeholder="Reason for visit"></div>
-<div class="full-field"><button class="btn primary"><i class="fa-solid fa-calendar-plus"></i> Schedule Appointment</button></div></form>
-{% else %}<div class="notice">Please add at least one patient and one doctor before scheduling an appointment.</div>{% endif %}</div>
-<div class="panel"><div class="panel-heading"><div><h3>Appointment Records</h3><p>{{ appointments|length }} appointment(s)</p></div></div><div class="table-wrap"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date & Time</th><th>Reason</th><th>Status</th><th>Update</th></tr></thead><tbody>
-{% for a in appointments %}<tr><td><b>{{ a.patient.name }}</b></td><td>{{ a.doctor.name }}</td><td>{{ a.appointment_date }}<small class="table-sub">{{ a.appointment_time }}</small></td><td>{{ a.reason or '—' }}</td><td><span class="pill {{ a.status|lower }}">{{ a.status }}</span></td><td><form method="POST" action="{{ url_for('appointment_status', appointment_id=a.id) }}" class="inline-form"><select name="status"><option {{ 'selected' if a.status=='Scheduled' }}>Scheduled</option><option {{ 'selected' if a.status=='Completed' }}>Completed</option><option {{ 'selected' if a.status=='Cancelled' }}>Cancelled</option></select><button class="icon-btn"><i class="fa-solid fa-check"></i></button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">No appointments recorded.</td></tr>{% endfor %}
-</tbody></table></div></div>
+
+<div class="page-intro">
+    <div>
+        <h3>Appointments</h3>
+        <p>Schedule and track patient visits.</p>
+    </div>
+</div>
+
+<!-- Schedule Appointment -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Schedule Appointment</h3>
+            <p>Choose a patient, doctor and appointment slot</p>
+        </div>
+    </div>
+
+    {% if patients and doctors %}
+
+    <form method="POST" class="form-grid four-fields">
+
+        <div class="field">
+            <label>Patient *</label>
+            <select name="patient_id" required>
+                <option value="">Select patient</option>
+                {% for p in patients %}
+                <option value="{{ p.id }}">{{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Doctor *</label>
+            <select name="doctor_id" required>
+                <option value="">Select doctor</option>
+                {% for d in doctors %}
+                <option value="{{ d.id }}">
+                    {{ d.name }} — {{ d.specialization }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Date *</label>
+            <input type="date" name="appointment_date" required>
+        </div>
+
+        <div class="field">
+            <label>Time *</label>
+            <input type="time" name="appointment_time" required>
+        </div>
+
+        <div class="field full-field">
+            <label>Reason / Notes</label>
+            <input name="reason" placeholder="Reason for visit">
+        </div>
+
+        <div class="full-field">
+            <button class="btn primary">
+                <i class="fa-solid fa-calendar-plus"></i>
+                Schedule Appointment
+            </button>
+        </div>
+
+    </form>
+
+    {% else %}
+
+    <div class="notice">
+        Please add at least one patient and one doctor before scheduling an appointment.
+    </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- Appointment Records -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Appointment Records</h3>
+            <p>{{ appointments|length }} appointment(s)</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Date & Time</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Update</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for a in appointments %}
+
+                <tr>
+
+                    <td>
+                        <b>{{ a.patient.name }}</b>
+                    </td>
+
+                    <td>
+                        {{ a.doctor.name }}
+                    </td>
+
+                    <td>
+                        {{ a.appointment_date }}
+                        <small class="table-sub">
+                            {{ a.appointment_time }}
+                        </small>
+                    </td>
+
+                    <td>
+                        {{ a.reason or '—' }}
+                    </td>
+
+                    <td>
+                        <span class="pill {{ a.status|lower }}">
+                            {{ a.status }}
+                        </span>
+                    </td>
+
+                    <td>
+
+                        <form method="POST"
+                              action="{{ url_for('appointment_status', appointment_id=a.id) }}"
+                              class="inline-form">
+
+                            <select name="status">
+
+                                <option value="Pending"
+                                    {{ 'selected' if a.status=='Pending' }}>
+                                    Pending
+                                </option>
+
+                                <option value="Scheduled"
+                                    {{ 'selected' if a.status=='Scheduled' }}>
+                                    Scheduled (Approve)
+                                </option>
+
+                                <option value="Completed"
+                                    {{ 'selected' if a.status=='Completed' }}>
+                                    Completed
+                                </option>
+
+                                <option value="Cancelled"
+                                    {{ 'selected' if a.status=='Cancelled' }}>
+                                    Cancelled (Reject)
+                                </option>
+
+                            </select>
+
+                            <button class="icon-btn" type="submit">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6" class="empty">
+                        No appointments recorded.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
 {% endblock %}

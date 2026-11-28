@@ -1,0 +1,68 @@
+
+{% extends "base.html" %}
+
+{% block title %}Book Appointment | RBS MEDICARE{% endblock %}
+
+{% block auth_content %}
+
+<div style="max-width:850px; margin:40px auto; padding:30px;
+background:#fff; border-radius:15px; color:#172033;">
+
+    <h1>Book an Appointment</h1>
+    <p>Select your preferred doctor and appointment slot.</p>
+
+    <hr>
+
+    {% if doctors %}
+
+    <form method="POST">
+
+        <label><strong>Select Doctor *</strong></label>
+        <select name="doctor_id" required
+                style="width:100%; padding:12px; margin:10px 0 20px;">
+            <option value="">Choose a doctor</option>
+
+            {% for doctor in doctors %}
+            <option value="{{ doctor.id }}">
+                {{ doctor.name }} - {{ doctor.specialization }}
+                ({{ doctor.available_days or "Schedule not set" }})
+            </option>
+            {% endfor %}
+        </select>
+
+        <label><strong>Appointment Date *</strong></label>
+        <input type="date" name="appointment_date"
+               min="{{ today }}" required
+               style="width:100%; padding:12px; margin:10px 0 20px;">
+
+        <label><strong>Appointment Time *</strong></label>
+        <input type="time" name="appointment_time" required
+               style="width:100%; padding:12px; margin:10px 0 20px;">
+
+        <label><strong>Reason for Visit</strong></label>
+        <textarea name="reason" rows="4"
+                  placeholder="Describe your reason for consultation"
+                  style="width:100%; padding:12px; margin:10px 0 20px;"></textarea>
+
+        <button type="submit"
+                style="padding:12px 22px; background:#087f70;
+                color:white; border:none; border-radius:7px;
+                cursor:pointer;">
+            Submit Appointment Request
+        </button>
+
+    </form>
+
+    {% else %}
+
+    <p>No doctors are currently registered. Please check again later.</p>
+
+    {% endif %}
+
+    <br>
+
+    <a href="{{ url_for('patient_dashboard') }}">Back to Dashboard</a>
+
+</div>
+
+{% endblock %}
