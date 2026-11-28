@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Billing | MediCare{% endblock %}{% block page_heading %}Billing Management{% endblock %}
+{% block content %}
+<div class="page-intro"><div><h3>Billing & Payments</h3><p>Create patient bills and update payment status.</p></div></div>
+<div class="panel"><div class="panel-heading"><div><h3>Create New Bill</h3><p>Enter service and payment details</p></div></div>
+{% if patients %}<form method="POST" class="form-grid four-fields">
+<div class="field"><label>Patient *</label><select name="patient_id" required><option value="">Select patient</option>{% for p in patients %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Description *</label><input name="description" required placeholder="e.g. Consultation"></div>
+<div class="field"><label>Amount (₹) *</label><input type="number" name="amount" min="0.01" step="0.01" required placeholder="Amount"></div>
+<div class="field"><label>Payment Status</label><select name="payment_status"><option>Pending</option><option>Paid</option></select></div>
+<div class="full-field"><button class="btn primary"><i class="fa-solid fa-file-circle-plus"></i> Generate Bill</button></div></form>
+{% else %}<div class="notice">Add a patient before creating a bill.</div>{% endif %}</div>
+<div class="panel"><div class="panel-heading"><div><h3>Billing Records</h3><p>{{ bills|length }} bill(s) generated</p></div></div><div class="table-wrap"><table><thead><tr><th>Bill ID</th><th>Patient</th><th>Description</th><th>Bill Date</th><th>Amount</th><th>Payment</th><th>Update</th></tr></thead><tbody>
+{% for b in bills %}<tr><td>#{{ "%04d"|format(b.id) }}</td><td><b>{{ b.patient.name }}</b></td><td>{{ b.description }}</td><td>{{ b.bill_date.strftime('%d-%m-%Y') }}</td><td><b>₹{{ "%.2f"|format(b.amount) }}</b></td><td><span class="pill {{ b.payment_status|lower }}">{{ b.payment_status }}</span></td><td><form method="POST" action="{{ url_for('bill_status', bill_id=b.id) }}" class="inline-form"><select name="payment_status"><option {{ 'selected' if b.payment_status=='Pending' }}>Pending</option><option {{ 'selected' if b.payment_status=='Paid' }}>Paid</option></select><button class="icon-btn"><i class="fa-solid fa-check"></i></button></form></td></tr>{% else %}<tr><td colspan="7" class="empty">No bills generated yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

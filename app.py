@@ -1,0 +1,226 @@
+import os
+from functools import wraps
+from datetime import datetime
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+from werkzeug.security import generate_password_hash, check_password_hash
+from models import db, Admin, Patient, Doctor, Appointment, Bill
+
+app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-key-for-production")
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///hospital.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+db.init_app(app)
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if "admin_id" not in session:
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+@app.context_processor
+def inject_year():
+    return {"current_year": datetime.now().year}
+
+def seed_database():
+    db.create_all()
+    if not Admin.query.filter_by(username="admin").first():
+        admin = Admin(username="admin", password_hash=generate_password_hash("admin123"))
+        db.session.add(admin)
+        db.session.commit()
+
+with app.app_context():
+    seed_database()
+
+@app.route("/")
+def index():
+    return redirect(url_for("dashboard") if "admin_id" in session else url_for("login"))
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        admin = Admin.query.filter_by(username=username).first()
+        if admin and check_password_hash(admin.password_hash, password):
+            session["admin_id"] = admin.id
+            session["admin_username"] = admin.username
+            flash("Welcome back! You are now logged in.", "success")
+            return redirect(url_for("dashboard"))
+        flash("Invalid username or password.", "danger")
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    flash("You have been logged out.", "info")
+    return redirect(url_for("login"))
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    stats = {
+        "patients": Patient.query.count(),
+        "doctors": Doctor.query.count(),
+        "appointments": Appointment.query.count(),
+        "pending_bills": Bill.query.filter_by(payment_status="Pending").count(),
+        "revenue": db.session.query(db.func.sum(Bill.amount)).filter_by(payment_status="Paid").scalar() or 0
+    }
+    recent_appointments = Appointment.query.order_by(Appointment.id.desc()).limit(5).all()
+    return render_template("dashboard.html", stats=stats, recent_appointments=recent_appointments)
+
+@app.route("/patients", methods=["GET", "POST"])
+@login_required
+def patients():
+    if request.method == "POST":
+        try:
+            patient = Patient(
+                name=request.form["name"].strip(),
+                age=int(request.form["age"]),
+                gender=request.form["gender"],
+                phone=request.form["phone"].strip(),
+                email=request.form.get("email", "").strip(),
+                address=request.form.get("address", "").strip()
+            )
+            if patient.age < 0 or patient.age > 120:
+                raise ValueError("Enter a valid age between 0 and 120.")
+            db.session.add(patient)
+            db.session.commit()
+            flash("Patient added successfully.", "success")
+        except (ValueError, KeyError):
+            db.session.rollback()
+            flash("Please enter valid patient details.", "danger")
+        return redirect(url_for("patients"))
+    q = request.args.get("q", "").strip()
+    query = Patient.query
+    if q:
+        query = query.filter(db.or_(Patient.name.ilike(f"%{q}%"), Patient.phone.ilike(f"%{q}%")))
+    return render_template("patients.html", patients=query.order_by(Patient.id.desc()).all(), search=q)
+
+@app.route("/patients/<int:patient_id>/delete", methods=["POST"])
+@login_required
+def delete_patient(patient_id):
+    patient = Patient.query.get_or_404(patient_id)
+    if patient.appointments or patient.bills:
+        flash("This patient has appointments or bills. Remove those records first.", "warning")
+    else:
+        db.session.delete(patient)
+        db.session.commit()
+        flash("Patient deleted.", "success")
+    return redirect(url_for("patients"))
+
+@app.route("/doctors", methods=["GET", "POST"])
+@login_required
+def doctors():
+    if request.method == "POST":
+        doctor = Doctor(
+            name=request.form["name"].strip(),
+            specialization=request.form["specialization"].strip(),
+            phone=request.form["phone"].strip(),
+            email=request.form.get("email", "").strip(),
+            available_days=request.form.get("available_days", "").strip()
+        )
+        db.session.add(doctor)
+        db.session.commit()
+        flash("Doctor added successfully.", "success")
+        return redirect(url_for("doctors"))
+    q = request.args.get("q", "").strip()
+    query = Doctor.query
+    if q:
+        query = query.filter(db.or_(Doctor.name.ilike(f"%{q}%"), Doctor.specialization.ilike(f"%{q}%")))
+    return render_template("doctors.html", doctors=query.order_by(Doctor.id.desc()).all(), search=q)
+
+@app.route("/doctors/<int:doctor_id>/delete", methods=["POST"])
+@login_required
+def delete_doctor(doctor_id):
+    doctor = Doctor.query.get_or_404(doctor_id)
+    if doctor.appointments:
+        flash("This doctor has appointments. Remove those appointments first.", "warning")
+    else:
+        db.session.delete(doctor)
+        db.session.commit()
+        flash("Doctor deleted.", "success")
+    return redirect(url_for("doctors"))
+
+@app.route("/appointments", methods=["GET", "POST"])
+@login_required
+def appointments():
+    if request.method == "POST":
+        patient = Patient.query.get(request.form.get("patient_id", type=int))
+        doctor = Doctor.query.get(request.form.get("doctor_id", type=int))
+        if not patient or not doctor:
+            flash("Select a valid patient and doctor.", "danger")
+        else:
+            appointment = Appointment(
+                patient_id=patient.id, doctor_id=doctor.id,
+                appointment_date=request.form["appointment_date"],
+                appointment_time=request.form["appointment_time"],
+                reason=request.form.get("reason", "").strip()
+            )
+            db.session.add(appointment)
+            db.session.commit()
+            flash("Appointment scheduled successfully.", "success")
+        return redirect(url_for("appointments"))
+    all_appointments = Appointment.query.order_by(Appointment.id.desc()).all()
+    return render_template("appointments.html", appointments=all_appointments,
+                           patients=Patient.query.order_by(Patient.name).all(),
+                           doctors=Doctor.query.order_by(Doctor.name).all())
+
+@app.route("/appointments/<int:appointment_id>/status", methods=["POST"])
+@login_required
+def appointment_status(appointment_id):
+    appointment = Appointment.query.get_or_404(appointment_id)
+    status = request.form.get("status")
+    if status in ["Scheduled", "Completed", "Cancelled"]:
+        appointment.status = status
+        db.session.commit()
+        flash("Appointment status updated.", "success")
+    return redirect(url_for("appointments"))
+
+@app.route("/billing", methods=["GET", "POST"])
+@login_required
+def billing():
+    if request.method == "POST":
+        patient = Patient.query.get(request.form.get("patient_id", type=int))
+        try:
+            amount = float(request.form["amount"])
+            if amount <= 0:
+                raise ValueError()
+            if not patient:
+                raise ValueError()
+            bill = Bill(patient_id=patient.id, description=request.form["description"].strip(),
+                        amount=amount, payment_status=request.form.get("payment_status", "Pending"))
+            db.session.add(bill)
+            db.session.commit()
+            flash("Bill created successfully.", "success")
+        except (ValueError, KeyError):
+            db.session.rollback()
+            flash("Enter valid billing details.", "danger")
+        return redirect(url_for("billing"))
+    return render_template("billing.html", bills=Bill.query.order_by(Bill.id.desc()).all(),
+                           patients=Patient.query.order_by(Patient.name).all())
+
+@app.route("/billing/<int:bill_id>/status", methods=["POST"])
+@login_required
+def bill_status(bill_id):
+    bill = Bill.query.get_or_404(bill_id)
+    status = request.form.get("payment_status")
+    if status in ["Paid", "Pending"]:
+        bill.payment_status = status
+        db.session.commit()
+        flash("Payment status updated.", "success")
+    return redirect(url_for("billing"))
+
+@app.route("/reports")
+@login_required
+def reports():
+    total_billed = db.session.query(db.func.sum(Bill.amount)).scalar() or 0
+    paid = db.session.query(db.func.sum(Bill.amount)).filter_by(payment_status="Paid").scalar() or 0
+    pending = db.session.query(db.func.sum(Bill.amount)).filter_by(payment_status="Pending").scalar() or 0
+    return render_template("reports.html", total_billed=total_billed, paid=paid, pending=pending,
+                           patient_count=Patient.query.count(), doctor_count=Doctor.query.count(),
+                           appointment_count=Appointment.query.count())
+
+if __name__ == "__main__":
+    app.run(debug=True)

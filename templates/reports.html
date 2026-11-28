@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Reports | MediCare{% endblock %}{% block page_heading %}Reports & Analytics{% endblock %}
+{% block content %}
+<div class="page-intro"><div><h3>Hospital Reports</h3><p>A quick summary of hospital records and billing.</p></div></div>
+<div class="stats-grid">
+<div class="stat-card"><div class="stat-top"><span>Total Patients</span><i class="fa-solid fa-hospital-user blue"></i></div><strong>{{ patient_count }}</strong><small>Registered patients</small></div>
+<div class="stat-card"><div class="stat-top"><span>Total Doctors</span><i class="fa-solid fa-user-doctor green"></i></div><strong>{{ doctor_count }}</strong><small>Registered doctors</small></div>
+<div class="stat-card"><div class="stat-top"><span>Appointments</span><i class="fa-regular fa-calendar-check purple"></i></div><strong>{{ appointment_count }}</strong><small>Total appointments</small></div>
+</div>
+<div class="panel"><div class="panel-heading"><div><h3>Financial Summary</h3><p>Billing overview based on recorded bills</p></div><i class="fa-solid fa-chart-line panel-icon"></i></div>
+<div class="finance-grid"><div class="finance-item"><span>Total Billed</span><strong>₹{{ "%.2f"|format(total_billed) }}</strong></div><div class="finance-item"><span>Amount Collected</span><strong class="green-text">₹{{ "%.2f"|format(paid) }}</strong></div><div class="finance-item"><span>Pending Amount</span><strong class="orange-text">₹{{ "%.2f"|format(pending) }}</strong></div></div>
+<div class="bar-track"><div class="bar-paid" style="width: {{ (paid / total_billed * 100) if total_billed else 0 }}%"></div></div><small class="muted">Collection progress: {{ "%.1f"|format((paid / total_billed * 100) if total_billed else 0) }}% of total billed amount</small>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}MediCare HMS{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+{% if session.get('admin_id') %}
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon"><i class="fa-solid fa-heart-pulse"></i></span><span>MediCare <small>HOSPITAL SYSTEM</small></span></a>
+    <div class="nav-label">MAIN MENU</div>
+    <nav>
+      <a class="{{ 'active' if request.endpoint == 'dashboard' else '' }}" href="{{ url_for('dashboard') }}"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+      <a class="{{ 'active' if request.endpoint == 'patients' else '' }}" href="{{ url_for('patients') }}"><i class="fa-solid fa-hospital-user"></i> Patients</a>
+      <a class="{{ 'active' if request.endpoint == 'doctors' else '' }}" href="{{ url_for('doctors') }}"><i class="fa-solid fa-user-doctor"></i> Doctors</a>
+      <a class="{{ 'active' if request.endpoint == 'appointments' else '' }}" href="{{ url_for('appointments') }}"><i class="fa-regular fa-calendar-check"></i> Appointments</a>
+      <a class="{{ 'active' if request.endpoint == 'billing' else '' }}" href="{{ url_for('billing') }}"><i class="fa-solid fa-file-invoice-dollar"></i> Billing</a>
+      <a class="{{ 'active' if request.endpoint == 'reports' else '' }}" href="{{ url_for('reports') }}"><i class="fa-solid fa-chart-column"></i> Reports</a>
+    </nav>
+    <div class="sidebar-bottom"><div class="admin-mini"><span class="avatar">A</span><span><b>Administrator</b><small>System Admin</small></span></div><a class="logout" href="{{ url_for('logout') }}"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><div><span class="eyebrow">HOSPITAL MANAGEMENT</span><h2>{% block page_heading %}Overview{% endblock %}</h2></div><div class="top-user"><span class="status-dot"></span> System Online <span class="avatar">A</span></div></header>
+    <section class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}<button onclick="this.parentElement.remove()">×</button></div>{% endfor %}{% endif %}{% endwith %}
+      {% block content %}{% endblock %}
+    </section>
+    <footer>© {{ current_year }} MediCare Hospital Management System <span>Academic Mini Project</span></footer>
+  </main>
+</div>
+{% else %}
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}{% for category, message in messages %}<div class="alert {{ category }}">{{ message }}</div>{% endfor %}{% endif %}{% endwith %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body></html>

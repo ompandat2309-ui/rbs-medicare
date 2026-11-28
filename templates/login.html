@@ -1,0 +1,507 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Login | RBS MEDICARE{% endblock %}
+
+{% block auth_content %}
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.rbs-auth-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    background: #080f1d;
+    color: #f1f5f9;
+    font-family: 'Inter', sans-serif;
+}
+
+.rbs-hero {
+    padding: 55px 8%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 20% 20%, #164e63 0, transparent 40%),
+        linear-gradient(135deg, #101d33, #07111f 75%);
+}
+
+.rbs-hero::before {
+    content: "";
+    position: absolute;
+    width: 430px;
+    height: 430px;
+    border: 1px solid #2dd4bf25;
+    border-radius: 50%;
+    right: -150px;
+    top: 20%;
+    box-shadow: 0 0 0 50px #2dd4bf08,
+                0 0 0 100px #2dd4bf05;
+}
+
+.rbs-brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    position: relative;
+    z-index: 1;
+}
+
+.rbs-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #2dd4bf, #0ea5e9);
+    color: #07111f;
+    font-size: 23px;
+}
+
+.rbs-brand-name {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.rbs-brand-name span {
+    color: #2dd4bf;
+}
+
+.rbs-hero-content {
+    max-width: 590px;
+    position: relative;
+    z-index: 1;
+    margin: 60px 0;
+}
+
+.rbs-tag {
+    color: #2dd4bf;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin-bottom: 22px;
+}
+
+.rbs-hero-content h1 {
+    font-size: clamp(38px, 5vw, 64px);
+    line-height: 1.13;
+    letter-spacing: -2px;
+    margin: 0 0 22px;
+    color: #f8fafc;
+}
+
+.rbs-hero-content h1 span {
+    color: #2dd4bf;
+}
+
+.rbs-hero-content p {
+    color: #9aabc1;
+    font-size: 16px;
+    line-height: 1.9;
+    max-width: 460px;
+}
+
+.rbs-features {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 35px;
+}
+
+.rbs-feature {
+    padding: 12px 15px;
+    border: 1px solid #ffffff18;
+    border-radius: 10px;
+    color: #cbd5e1;
+    font-size: 12px;
+    background: #ffffff08;
+}
+
+.rbs-feature i {
+    color: #2dd4bf;
+    margin-right: 7px;
+}
+
+.rbs-hero-footer {
+    color: #64748b;
+    font-size: 12px;
+    position: relative;
+    z-index: 1;
+}
+
+.rbs-login-side {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 45px;
+    background: #0b1423;
+}
+
+.rbs-login-card {
+    width: 100%;
+    max-width: 430px;
+}
+
+.rbs-login-icon {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    border-radius: 18px;
+    background: #2dd4bf16;
+    border: 1px solid #2dd4bf35;
+    color: #2dd4bf;
+    font-size: 25px;
+    margin-bottom: 30px;
+}
+
+.rbs-login-card .welcome {
+    color: #2dd4bf;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.rbs-login-card h2 {
+    font-size: 34px;
+    margin: 12px 0;
+    color: #f8fafc;
+    letter-spacing: -1px;
+}
+
+.rbs-login-card .subtitle {
+    color: #94a3b8;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 35px;
+}
+
+.rbs-form-group {
+    margin-bottom: 22px;
+}
+
+.rbs-form-group label {
+    display: block;
+    color: #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.rbs-input-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid #27374c;
+    border-radius: 11px;
+    background: #111e30;
+    padding: 0 16px;
+    transition: 0.25s;
+}
+
+.rbs-input-wrap:focus-within {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 0 3px #2dd4bf15;
+}
+
+.rbs-input-wrap > i {
+    color: #64748b;
+    font-size: 15px;
+}
+
+.rbs-input-wrap input {
+    width: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #f8fafc;
+    padding: 16px 12px;
+    font-size: 14px;
+    font-family: inherit;
+}
+
+.rbs-input-wrap input::placeholder {
+    color: #64748b;
+}
+
+.rbs-show-password {
+    background: none;
+    border: 0;
+    color: #64748b;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.rbs-signin-btn {
+    width: 100%;
+    border: 0;
+    border-radius: 11px;
+    padding: 17px;
+    margin-top: 10px;
+    background: linear-gradient(110deg, #14b8a6, #0ea5e9);
+    color: #07111f;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.rbs-signin-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 25px #0ea5e940;
+}
+
+.rbs-signin-btn i {
+    margin-left: 8px;
+}
+
+.rbs-demo {
+    margin-top: 25px;
+    padding: 17px;
+    border: 1px solid #27374c;
+    border-radius: 11px;
+    background: #111e30;
+}
+
+.rbs-demo strong {
+    color: #2dd4bf;
+    font-size: 12px;
+}
+
+.rbs-demo p {
+    color: #94a3b8;
+    font-size: 12px;
+    margin: 9px 0 0;
+    line-height: 1.8;
+}
+
+.rbs-login-bottom {
+    color: #64748b;
+    text-align: center;
+    font-size: 11px;
+    margin-top: 35px;
+}
+
+@media(max-width: 850px) {
+    .rbs-auth-page {
+        grid-template-columns: 1fr;
+    }
+
+    .rbs-hero {
+        min-height: 390px;
+        padding: 35px 8%;
+    }
+
+    .rbs-hero-content {
+        margin: 55px 0 30px;
+    }
+
+    .rbs-hero-content h1 {
+        font-size: 40px;
+    }
+
+    .rbs-login-side {
+        padding: 55px 25px;
+    }
+}
+</style>
+
+<div class="rbs-auth-page">
+
+    <section class="rbs-hero">
+
+        <div class="rbs-brand">
+            <div class="rbs-logo">
+                <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+
+            <div class="rbs-brand-name">
+                RBS <span>MEDICARE</span>
+            </div>
+        </div>
+
+        <div class="rbs-hero-content">
+
+            <div class="rbs-tag">
+                HOSPITAL MANAGEMENT SYSTEM
+            </div>
+
+            <h1>
+                Healthcare<br>
+                made <span>smarter.</span>
+            </h1>
+
+            <p>
+                A unified digital workspace to manage patients,
+                doctors, appointments and hospital operations
+                with simplicity, precision and care.
+            </p>
+
+            <div class="rbs-features">
+                <div class="rbs-feature">
+                    <i class="fa-solid fa-shield-heart"></i>
+                    Secure Access
+                </div>
+
+                <div class="rbs-feature">
+                    <i class="fa-solid fa-user-doctor"></i>
+                    Doctor Management
+                </div>
+
+                <div class="rbs-feature">
+                    <i class="fa-solid fa-calendar-check"></i>
+                    Smart Appointments
+                </div>
+            </div>
+
+        </div>
+
+        <div class="rbs-hero-footer">
+            © 2026 RBS MEDICARE · Academic Mini Project
+        </div>
+
+    </section>
+
+
+    <section class="rbs-login-side">
+
+        <div class="rbs-login-card">
+
+            <div class="rbs-login-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+
+            <div class="welcome">WELCOME BACK</div>
+
+            <h2>Admin Sign In</h2>
+
+            <p class="subtitle">
+                Sign in to access your hospital management dashboard.
+            </p>
+
+            <form method="POST" action="{{ url_for('login') }}">
+
+                <div class="rbs-form-group">
+
+                    <label for="username">Username</label>
+
+                    <div class="rbs-input-wrap">
+                        <i class="fa-solid fa-user"></i>
+
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Enter your username"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+
+                <div class="rbs-form-group">
+
+                    <label for="password">Password</label>
+
+                    <div class="rbs-input-wrap">
+                        <i class="fa-solid fa-lock"></i>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="rbs-show-password"
+                            onclick="toggleRbsPassword()"
+                            aria-label="Show or hide password"
+                        >
+                            <i class="fa-solid fa-eye" id="rbs-eye"></i>
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <button type="submit" class="rbs-signin-btn">
+                    Sign In
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+            </form>
+
+
+            <div class="rbs-demo">
+
+                <strong>
+                    <i class="fa-solid fa-circle-info"></i>
+                    DEMO ADMIN CREDENTIALS
+                </strong>
+
+                <p>
+                    Username: admin<br>
+                    Password: admin123
+                </p>
+
+            </div>
+
+
+            <div class="rbs-login-bottom">
+                © 2026 RBS MEDICARE. All rights reserved.
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<script>
+function toggleRbsPassword() {
+
+    const password = document.getElementById("password");
+    const eye = document.getElementById("rbs-eye");
+
+    if (password.type === "password") {
+        password.type = "text";
+        eye.classList.remove("fa-eye");
+        eye.classList.add("fa-eye-slash");
+    } else {
+        password.type = "password";
+        eye.classList.remove("fa-eye-slash");
+        eye.classList.add("fa-eye");
+    }
+
+}
+
+/* Fix browser autofill background */
+
+.rbs-input-wrap input {
+    color: #f8fafc !important;
+    background: transparent !important;
+    caret-color: #2dd4bf;
+}
+
+.rbs-input-wrap input:-webkit-autofill,
+.rbs-input-wrap input:-webkit-autofill:hover,
+.rbs-input-wrap input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f8fafc !important;
+    -webkit-box-shadow: 0 0 0 1000px #111e30 inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
+
+</script>
+
+{% endblock %}

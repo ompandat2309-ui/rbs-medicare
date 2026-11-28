@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Patients | MediCare{% endblock %}{% block page_heading %}Patient Management{% endblock %}
+{% block content %}
+<div class="page-intro"><div><h3>Patients</h3><p>Register and manage patient information.</p></div></div>
+<div class="two-col">
+<div class="panel"><div class="panel-heading"><div><h3>Add New Patient</h3><p>Enter patient details below</p></div><i class="fa-solid fa-user-plus panel-icon"></i></div>
+<form method="POST" class="form-grid">
+<div class="field full-field"><label>Full Name *</label><input name="name" required placeholder="Patient full name"></div>
+<div class="field"><label>Age *</label><input type="number" name="age" min="0" max="120" required placeholder="Age"></div>
+<div class="field"><label>Gender *</label><select name="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+<div class="field"><label>Phone *</label><input name="phone" required placeholder="Phone number"></div>
+<div class="field"><label>Email</label><input type="email" name="email" placeholder="Email address"></div>
+<div class="field full-field"><label>Address</label><textarea name="address" rows="2" placeholder="Residential address"></textarea></div>
+<div class="full-field"><button class="btn primary" type="submit"><i class="fa-solid fa-plus"></i> Add Patient</button></div>
+</form></div>
+<div class="panel"><div class="panel-heading"><div><h3>Patient Directory</h3><p>{{ patients|length }} record(s) shown</p></div></div>
+<form class="search-form" method="GET"><input name="q" value="{{ search }}" placeholder="Search name or phone"><button class="btn secondary">Search</button></form>
+<div class="table-wrap"><table><thead><tr><th>Patient</th><th>Age / Gender</th><th>Phone</th><th>Action</th></tr></thead><tbody>
+{% for p in patients %}<tr><td><b>{{ p.name }}</b><small class="table-sub">{{ p.email or 'No email' }}</small></td><td>{{ p.age }} / {{ p.gender }}</td><td>{{ p.phone }}</td><td><form method="POST" action="{{ url_for('delete_patient', patient_id=p.id) }}" onsubmit="return confirm('Delete this patient?')"><button class="icon-btn danger-text" title="Delete"><i class="fa-regular fa-trash-can"></i></button></form></td></tr>{% else %}<tr><td colspan="4" class="empty">No patient records found.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% endblock %}

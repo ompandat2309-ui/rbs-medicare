@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Doctors | MediCare{% endblock %}{% block page_heading %}Doctor Management{% endblock %}
+{% block content %}
+<div class="page-intro"><div><h3>Doctors</h3><p>Maintain doctor profiles and specializations.</p></div></div>
+<div class="two-col">
+<div class="panel"><div class="panel-heading"><div><h3>Add New Doctor</h3><p>Register a doctor profile</p></div><i class="fa-solid fa-user-doctor panel-icon"></i></div>
+<form method="POST" class="form-grid">
+<div class="field full-field"><label>Doctor Name *</label><input name="name" required placeholder="Dr. Full Name"></div>
+<div class="field full-field"><label>Specialization *</label><input name="specialization" required placeholder="e.g. Cardiologist"></div>
+<div class="field"><label>Phone *</label><input name="phone" required placeholder="Phone number"></div>
+<div class="field"><label>Email</label><input type="email" name="email" placeholder="Email address"></div>
+<div class="field full-field"><label>Available Days</label><input name="available_days" placeholder="e.g. Monday, Wednesday, Friday"></div>
+<div class="full-field"><button class="btn primary"><i class="fa-solid fa-plus"></i> Add Doctor</button></div></form></div>
+<div class="panel"><div class="panel-heading"><div><h3>Doctor Directory</h3><p>{{ doctors|length }} doctor(s) registered</p></div></div>
+<form class="search-form" method="GET"><input name="q" value="{{ search }}" placeholder="Search doctor or specialization"><button class="btn secondary">Search</button></form>
+<div class="table-wrap"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Action</th></tr></thead><tbody>
+{% for d in doctors %}<tr><td><b>{{ d.name }}</b><small class="table-sub">{{ d.available_days or 'Schedule not set' }}</small></td><td>{{ d.specialization }}</td><td>{{ d.phone }}</td><td><form method="POST" action="{{ url_for('delete_doctor', doctor_id=d.id) }}" onsubmit="return confirm('Delete this doctor?')"><button class="icon-btn danger-text"><i class="fa-regular fa-trash-can"></i></button></form></td></tr>{% else %}<tr><td colspan="4" class="empty">No doctors registered yet.</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% endblock %}
