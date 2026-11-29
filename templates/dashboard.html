@@ -223,6 +223,50 @@
     font-size: 10px;
 }
 
+.dash-approval-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.dash-approval-btn {
+    border: none;
+    padding: 8px 13px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.dash-accept {
+    background: #174b45;
+    color: #54e0bd;
+}
+
+.dash-accept:hover {
+    background: #22685c;
+}
+
+.dash-reject {
+    background: #542d38;
+    color: #ff9aaa;
+}
+
+.dash-reject:hover {
+    background: #753747;
+}
+
+.dash-pending-count {
+    display: inline-block;
+    background: #573d29;
+    color: #ffbd79;
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    margin-left: 7px;
+}
+
 @media(max-width: 1050px) {
     .dash-stats {
         grid-template-columns: repeat(2, 1fr);
@@ -365,6 +409,78 @@
                     Billing
                 </a>
             </div>
+        </div>
+
+    </div>
+
+    <!-- Pending Staff Approval -->
+    <div class="dash-panel" style="margin-bottom:22px;">
+
+        <h3>
+            Pending Staff Approval
+            <span class="dash-pending-count">{{ pending_staff|length }}</span>
+        </h3>
+
+        <div class="dash-subtitle">
+            Review and manage new staff registration requests
+        </div>
+
+        <div class="dash-table-wrap">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for s in pending_staff %}
+                    <tr>
+                        <td>{{ s.name }}</td>
+                        <td>{{ s.username }}</td>
+                        <td>{{ s.email }}</td>
+                        <td>{{ s.phone }}</td>
+                        <td>{{ s.role }}</td>
+                        <td>
+                            <div class="dash-approval-actions">
+
+                                <form method="POST"
+                                      action="{{ url_for('approve_staff', staff_id=s.id) }}">
+                                    <button type="submit"
+                                            class="dash-approval-btn dash-accept">
+                                        <i class="fa-solid fa-check"></i>
+                                        Accept
+                                    </button>
+                                </form>
+
+                                <form method="POST"
+                                      action="{{ url_for('reject_staff', staff_id=s.id) }}">
+                                    <button type="submit"
+                                            class="dash-approval-btn dash-reject">
+                                        <i class="fa-solid fa-xmark"></i>
+                                        Reject
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="dash-empty">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <br><br>
+                            No pending staff approval requests.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
 
     </div>

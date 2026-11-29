@@ -307,6 +307,19 @@
         padding: 55px 25px;
     }
 }
+.rbs-input-wrap input {
+    color: #f8fafc !important;
+    background: transparent !important;
+    caret-color: #2dd4bf;
+}
+
+.rbs-input-wrap input:-webkit-autofill,
+.rbs-input-wrap input:-webkit-autofill:hover,
+.rbs-input-wrap input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #f8fafc !important;
+    -webkit-box-shadow: 0 0 0 1000px #111e30 inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+}
 </style>
 
 <div class="rbs-auth-page">
@@ -421,13 +434,13 @@
                         >
 
                         <button
-                            type="button"
-                            class="rbs-show-password"
-                            onclick="toggleRbsPassword()"
-                            aria-label="Show or hide password"
-                        >
-                            <i class="fa-solid fa-eye" id="rbs-eye"></i>
-                        </button>
+    type="button"
+    class="rbs-show-password"
+    id="rbsPasswordToggle"
+    aria-label="Show password"
+>
+    <i class="fa-solid fa-eye" id="rbs-eye"></i>
+</button>
 
                     </div>
 
@@ -489,39 +502,31 @@ background:#111e30; text-align:center;">
 
 
 <script>
-function toggleRbsPassword() {
+document.addEventListener("DOMContentLoaded", function () {
 
     const password = document.getElementById("password");
+    const toggleButton = document.getElementById("rbsPasswordToggle");
     const eye = document.getElementById("rbs-eye");
 
-    if (password.type === "password") {
-        password.type = "text";
-        eye.classList.remove("fa-eye");
-        eye.classList.add("fa-eye-slash");
-    } else {
-        password.type = "password";
-        eye.classList.remove("fa-eye-slash");
-        eye.classList.add("fa-eye");
-    }
+    if (!password || !toggleButton || !eye) return;
 
-}
+    toggleButton.addEventListener("click", function () {
 
-/* Fix browser autofill background */
+        const isPassword = password.type === "password";
 
-.rbs-input-wrap input {
-    color: #f8fafc !important;
-    background: transparent !important;
-    caret-color: #2dd4bf;
-}
+        password.type = isPassword ? "text" : "password";
 
-.rbs-input-wrap input:-webkit-autofill,
-.rbs-input-wrap input:-webkit-autofill:hover,
-.rbs-input-wrap input:-webkit-autofill:focus {
-    -webkit-text-fill-color: #f8fafc !important;
-    -webkit-box-shadow: 0 0 0 1000px #111e30 inset !important;
-    transition: background-color 5000s ease-in-out 0s;
-}
+        eye.classList.toggle("fa-eye", !isPassword);
+        eye.classList.toggle("fa-eye-slash", isPassword);
 
+        toggleButton.setAttribute(
+            "aria-label",
+            isPassword ? "Hide password" : "Show password"
+        );
+
+    });
+
+});
 </script>
 
 {% endblock %}

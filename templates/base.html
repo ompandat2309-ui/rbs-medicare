@@ -23,7 +23,50 @@
       <a class="{{ 'active' if request.endpoint == 'billing' else '' }}" href="{{ url_for('billing') }}"><i class="fa-solid fa-file-invoice-dollar"></i> Billing</a>
       <a class="{{ 'active' if request.endpoint == 'reports' else '' }}" href="{{ url_for('reports') }}"><i class="fa-solid fa-chart-column"></i> Reports</a>
     </nav>
-    <div class="sidebar-bottom"><div class="admin-mini"><span class="avatar">A</span><span><b>Administrator</b><small>System Admin</small></span></div><a class="logout" href="{{ url_for('logout') }}"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a></div>
+    <div class="sidebar-bottom">
+  <div class="admin-mini">
+    <form method="POST"
+      action="{{ url_for('upload_admin_profile_photo') }}"
+      enctype="multipart/form-data"
+      id="adminPhotoForm">
+
+    <label for="adminPhotoInput"
+           class="avatar admin-avatar"
+           title="Click to change profile photo">
+
+        {% if current_admin and current_admin.profile_photo %}
+            <img id="adminProfilePreview"
+                 src="{{ url_for('static', filename='uploads/' ~ current_admin.profile_photo) }}"
+                 alt="Admin Profile">
+        {% else %}
+            <span id="adminAvatarLetter">A</span>
+            <img id="adminProfilePreview"
+                 alt="Admin Profile"
+                 hidden>
+        {% endif %}
+
+        <span class="avatar-edit">
+            <i class="fa-solid fa-camera"></i>
+        </span>
+    </label>
+
+    <input type="file"
+           id="adminPhotoInput"
+           name="profile_photo"
+           accept="image/png,image/jpeg,image/webp"
+           hidden>
+</form>
+
+<span>
+  <b>Administrator</b>
+  <small>System Admin</small>
+</span>
+  </div>
+
+  <a class="logout" href="{{ url_for('logout') }}">
+    <i class="fa-solid fa-arrow-right-from-bracket"></i> Logout
+  </a>
+</div>
   </aside>
   <main class="main-area">
     <header class="topbar"><div><span class="eyebrow">HOSPITAL MANAGEMENT</span><h2>{% block page_heading %}Overview{% endblock %}</h2></div><div class="top-user"><span class="status-dot"></span> System Online <span class="avatar">A</span></div></header>

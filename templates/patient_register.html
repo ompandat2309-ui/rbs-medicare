@@ -44,12 +44,28 @@ background:#fff; border-radius:15px; color:#172033;">
         <input type="text" name="username" required>
 
         <label>Password *</label>
-        <input type="password" name="password" minlength="8" required>
+        <div class="patient-register-password">
+            <input type="password" name="password"
+                   id="patientRegPassword" minlength="8" required>
+            <button type="button" class="password-toggle"
+                    id="patientRegToggle" aria-label="Show password">
+                <i class="fa-solid fa-eye" id="patientRegEye"></i>
+            </button>
+        </div>
 
         <label>Confirm Password *</label>
-        <input type="password" name="confirm_password" minlength="8" required>
+        <div class="patient-register-password">
+            <input type="password" name="confirm_password"
+                   id="patientConfirmPassword" minlength="8" required>
+            <button type="button" class="password-toggle"
+                    id="patientConfirmToggle" aria-label="Show password">
+                <i class="fa-solid fa-eye" id="patientConfirmEye"></i>
+            </button>
+        </div>
 
-        <button type="submit">Register as Patient</button>
+        <button type="submit" class="patient-register-submit">
+            Register as Patient
+        </button>
 
     </form>
 
@@ -76,7 +92,31 @@ form input, form select, form textarea {
     box-sizing:border-box;
 }
 
-form button {
+.patient-register-password {
+    display:flex;
+    align-items:center;
+    position:relative;
+    margin-top:6px;
+}
+
+.patient-register-password input {
+    width:100%;
+    padding-right:45px;
+    margin-top:0;
+}
+
+.password-toggle {
+    position:absolute;
+    right:10px;
+    background:transparent;
+    border:none;
+    color:#555;
+    cursor:pointer;
+    padding:8px;
+    font-size:16px;
+}
+
+.patient-register-submit {
     width:100%;
     padding:14px;
     margin-top:22px;
@@ -88,5 +128,45 @@ form button {
     cursor:pointer;
 }
 </style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    function setupPasswordToggle(inputId, buttonId, eyeId) {
+        const password = document.getElementById(inputId);
+        const button = document.getElementById(buttonId);
+        const eye = document.getElementById(eyeId);
+
+        if (!password || !button || !eye) return;
+
+        button.addEventListener("click", function () {
+            const isPassword = password.type === "password";
+
+            password.type = isPassword ? "text" : "password";
+
+            eye.classList.toggle("fa-eye", !isPassword);
+            eye.classList.toggle("fa-eye-slash", isPassword);
+
+            button.setAttribute(
+                "aria-label",
+                isPassword ? "Hide password" : "Show password"
+            );
+        });
+    }
+
+    setupPasswordToggle(
+        "patientRegPassword",
+        "patientRegToggle",
+        "patientRegEye"
+    );
+
+    setupPasswordToggle(
+        "patientConfirmPassword",
+        "patientConfirmToggle",
+        "patientConfirmEye"
+    );
+
+});
+</script>
 
 {% endblock %}

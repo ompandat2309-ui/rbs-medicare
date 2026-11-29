@@ -13,13 +13,31 @@ background:#fff; border-radius:15px; color:#172033;">
 
     <form method="POST" action="{{ url_for('staff_login') }}">
 
-        <label>Username</label>
-        <input type="text" name="username" required>
+        <label for="staffUsername">Username</label>
+        <input type="text" id="staffUsername" name="username" required>
 
-        <label>Password</label>
-        <input type="password" name="password" required>
+        <label for="staffPassword">Password</label>
 
-        <button type="submit">Login as Staff</button>
+        <div class="staff-password-wrap">
+            <input
+                type="password"
+                id="staffPassword"
+                name="password"
+                required
+            >
+
+            <button
+                type="button"
+                id="staffPasswordToggle"
+                aria-label="Show password"
+            >
+                <i class="fa-solid fa-eye" id="staffEye"></i>
+            </button>
+        </div>
+
+        <button type="submit" class="staff-login-btn">
+            Login as Staff
+        </button>
 
     </form>
 
@@ -40,6 +58,7 @@ form label {
     margin-top:15px;
     font-weight:600;
 }
+
 form input {
     width:100%;
     padding:12px;
@@ -48,7 +67,31 @@ form input {
     border-radius:7px;
     box-sizing:border-box;
 }
-form button {
+
+.staff-password-wrap {
+    display:flex;
+    align-items:center;
+    border:1px solid #ccc;
+    border-radius:7px;
+    margin-top:6px;
+    padding-right:12px;
+}
+
+.staff-password-wrap input {
+    border:0;
+    outline:none;
+    margin-top:0;
+}
+
+.staff-password-wrap button {
+    background:none;
+    border:0;
+    color:#64748b;
+    cursor:pointer;
+    padding:8px;
+}
+
+.staff-login-btn {
     width:100%;
     padding:14px;
     margin-top:22px;
@@ -60,5 +103,33 @@ form button {
     cursor:pointer;
 }
 </style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const password = document.getElementById("staffPassword");
+    const toggle = document.getElementById("staffPasswordToggle");
+    const eye = document.getElementById("staffEye");
+
+    if (!password || !toggle || !eye) return;
+
+    toggle.addEventListener("click", function () {
+
+        const isPassword = password.type === "password";
+
+        password.type = isPassword ? "text" : "password";
+
+        eye.classList.toggle("fa-eye", !isPassword);
+        eye.classList.toggle("fa-eye-slash", isPassword);
+
+        toggle.setAttribute(
+            "aria-label",
+            isPassword ? "Hide password" : "Show password"
+        );
+
+    });
+
+});
+</script>
 
 {% endblock %}

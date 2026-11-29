@@ -2,8 +2,10 @@ import os
 from functools import wraps
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session, flash
+from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, Admin, Patient, Doctor, Appointment, Bill, Staff, PatientAccount
+from sqlalchemy import inspect, text
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-secret-key-for-production")
@@ -27,6 +29,15 @@ else:
 
 
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["UPLOAD_FOLDER"] = os.path.join(
+    app.root_path, "static", "uploads"
+)
+
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+
+os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 db.init_app(app)
 
 def login_required(view):
@@ -57,11 +68,31 @@ def patient_login_required(view):
 
 @app.context_processor
 def inject_year():
-    return {"current_year": datetime.now().year}
+    admin_id = session.get("admin_id")
+
+    current_admin = None
+    if admin_id:
+        current_admin = db.session.get(Admin, admin_id)
+
+    return {
+        "current_year": datetime.now().year,
+        "current_admin": current_admin
+    }
 
 
 def seed_database():
     db.create_all()
+        # Add profile_photo column to existing Admin table
+    admin_columns = {
+        column["name"]
+        for column in inspect(db.engine).get_columns("admin")
+    }
+
+    if "profile_photo" not in admin_columns:
+        with db.engine.begin() as connection:
+            connection.execute(
+                text("ALTER TABLE admin ADD COLUMN profile_photo VARCHAR(255)")
+            )
 
     admin_username = os.environ.get("ADMIN_USERNAME")
     admin_password = os.environ.get("ADMIN_PASSWORD")
@@ -159,7 +190,10 @@ def staff_login():
         if not staff or not check_password_hash(staff.password_hash, password):
             flash("Invalid username or password.", "danger")
 
-        elif not staff.is_approved:
+        elif staff.approval_status == "Rejected":
+            flash("Your registration was rejected. Please contact the Admin.", "danger")
+
+        elif staff.approval_status != "Approved" or not staff.is_approved:
             flash("Your account is waiting for Admin approval.", "warning")
 
         else:
@@ -403,7 +437,45 @@ def patient_logout():
     flash("You have been logged out.", "info")
     return redirect(url_for("patient_login"))
 
+@app.route("/admin/upload-profile-photo", methods=["POST"])
+@login_required
+def upload_admin_profile_photo():
+    if "profile_photo" not in request.files:
+        flash("Please select a photo.", "danger")
+        return redirect(url_for("dashboard"))
 
+    file = request.files["profile_photo"]
+
+    if file.filename == "":
+        flash("No photo selected.", "danger")
+        return redirect(url_for("dashboard"))
+
+    filename = secure_filename(file.filename)
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+
+    if extension not in ALLOWED_IMAGE_EXTENSIONS:
+        flash("Only PNG, JPG, JPEG and WEBP images are allowed.", "danger")
+        return redirect(url_for("dashboard"))
+
+    filename = "admin_profile." + extension
+    filepath = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+
+    admin = Admin.query.get_or_404(session["admin_id"])
+
+    for ext in ALLOWED_IMAGE_EXTENSIONS:
+        old_file = os.path.join(
+            app.config["UPLOAD_FOLDER"], "admin_profile." + ext
+        )
+        if os.path.exists(old_file):
+            os.remove(old_file)
+
+    file.save(filepath)
+
+    admin.profile_photo = filename
+    db.session.commit()
+
+    flash("Profile photo updated successfully!", "success")
+    return redirect(url_for("dashboard"))
 
 @app.route("/dashboard")
 @login_required
@@ -415,8 +487,49 @@ def dashboard():
         "pending_bills": Bill.query.filter_by(payment_status="Pending").count(),
         "revenue": db.session.query(db.func.sum(Bill.amount)).filter_by(payment_status="Paid").scalar() or 0
     }
-    recent_appointments = Appointment.query.order_by(Appointment.id.desc()).limit(5).all()
-    return render_template("dashboard.html", stats=stats, recent_appointments=recent_appointments)
+
+    recent_appointments = Appointment.query.order_by(
+        Appointment.id.desc()
+    ).limit(5).all()
+
+    pending_staff = Staff.query.filter_by(
+        approval_status="Pending"
+    ).order_by(Staff.id.desc()).all()
+
+    return render_template(
+        "dashboard.html",
+        stats=stats,
+        recent_appointments=recent_appointments,
+        pending_staff=pending_staff
+    )
+
+
+@app.route("/staff/approve/<int:staff_id>", methods=["POST"])
+@login_required
+def approve_staff(staff_id):
+    staff = Staff.query.get_or_404(staff_id)
+
+    staff.is_approved = True
+    staff.approval_status = "Approved"
+
+    db.session.commit()
+    flash(f"{staff.name} has been approved successfully.", "success")
+
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/staff/reject/<int:staff_id>", methods=["POST"])
+@login_required
+def reject_staff(staff_id):
+    staff = Staff.query.get_or_404(staff_id)
+
+    staff.is_approved = False
+    staff.approval_status = "Rejected"
+
+    db.session.commit()
+    flash(f"{staff.name}'s registration has been rejected.", "success")
+
+    return redirect(url_for("dashboard"))
 
 @app.route("/patients", methods=["GET", "POST"])
 @login_required

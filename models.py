@@ -7,6 +7,7 @@ class Admin(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
+    profile_photo = db.Column(db.String(255), nullable=True)
 
 class Patient(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -56,6 +57,7 @@ class Staff(db.Model):
     role = db.Column(db.String(30), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     is_approved = db.Column(db.Boolean, default=False, nullable=False)
+    approval_status = db.Column(db.String(20), nullable=False, default="Pending")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 

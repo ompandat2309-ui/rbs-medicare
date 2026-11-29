@@ -13,13 +13,31 @@ background:#fff; border-radius:15px; color:#172033;">
 
     <form method="POST" action="{{ url_for('patient_login') }}">
 
-        <label>Username</label>
-        <input type="text" name="username" required>
+        <label for="patientUsername">Username</label>
+        <input type="text" id="patientUsername" name="username" required>
 
-        <label>Password</label>
-        <input type="password" name="password" required>
+        <label for="patientPassword">Password</label>
 
-        <button type="submit">Login as Patient</button>
+        <div class="patient-password-wrap">
+            <input
+                type="password"
+                id="patientPassword"
+                name="password"
+                required
+            >
+
+            <button
+                type="button"
+                id="patientPasswordToggle"
+                aria-label="Show password"
+            >
+                <i class="fa-solid fa-eye" id="patientEye"></i>
+            </button>
+        </div>
+
+        <button type="submit" class="patient-login-btn">
+            Login as Patient
+        </button>
 
     </form>
 
@@ -50,7 +68,30 @@ form input {
     box-sizing:border-box;
 }
 
-form button {
+.patient-password-wrap {
+    display:flex;
+    align-items:center;
+    border:1px solid #ccc;
+    border-radius:7px;
+    margin-top:6px;
+    padding-right:12px;
+}
+
+.patient-password-wrap input {
+    border:0;
+    outline:none;
+    margin-top:0;
+}
+
+.patient-password-wrap button {
+    background:none;
+    border:0;
+    color:#64748b;
+    cursor:pointer;
+    padding:8px;
+}
+
+.patient-login-btn {
     width:100%;
     padding:14px;
     margin-top:22px;
@@ -62,5 +103,33 @@ form button {
     cursor:pointer;
 }
 </style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const password = document.getElementById("patientPassword");
+    const toggle = document.getElementById("patientPasswordToggle");
+    const eye = document.getElementById("patientEye");
+
+    if (!password || !toggle || !eye) return;
+
+    toggle.addEventListener("click", function () {
+
+        const isPassword = password.type === "password";
+
+        password.type = isPassword ? "text" : "password";
+
+        eye.classList.toggle("fa-eye", !isPassword);
+        eye.classList.toggle("fa-eye-slash", isPassword);
+
+        toggle.setAttribute(
+            "aria-label",
+            isPassword ? "Hide password" : "Show password"
+        );
+
+    });
+
+});
+</script>
 
 {% endblock %}

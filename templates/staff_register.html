@@ -36,12 +36,28 @@ background:#fff; border-radius:15px; color:#172033;">
         </select>
 
         <label>Password</label>
-        <input type="password" name="password" minlength="8" required>
+        <div class="register-password-wrap">
+            <input type="password" name="password"
+                   id="staffRegPassword" minlength="8" required>
+            <button type="button" class="password-toggle"
+                    id="staffRegToggle" aria-label="Show password">
+                <i class="fa-solid fa-eye" id="staffRegEye"></i>
+            </button>
+        </div>
 
         <label>Confirm Password</label>
-        <input type="password" name="confirm_password" minlength="8" required>
+        <div class="register-password-wrap">
+            <input type="password" name="confirm_password"
+                   id="staffConfirmPassword" minlength="8" required>
+            <button type="button" class="password-toggle"
+                    id="staffConfirmToggle" aria-label="Show password">
+                <i class="fa-solid fa-eye" id="staffConfirmEye"></i>
+            </button>
+        </div>
 
-        <button type="submit">Register as Staff</button>
+        <button type="submit" class="register-submit">
+            Register as Staff
+        </button>
 
     </form>
 
@@ -60,6 +76,7 @@ form label {
     margin-top:15px;
     font-weight:600;
 }
+
 form input, form select {
     width:100%;
     padding:12px;
@@ -68,7 +85,32 @@ form input, form select {
     border-radius:7px;
     box-sizing:border-box;
 }
-form button {
+
+.register-password-wrap {
+    display:flex;
+    align-items:center;
+    position:relative;
+    margin-top:6px;
+}
+
+.register-password-wrap input {
+    width:100%;
+    padding-right:45px;
+    margin-top:0;
+}
+
+.password-toggle {
+    position:absolute;
+    right:10px;
+    background:transparent;
+    border:none;
+    color:#555;
+    cursor:pointer;
+    padding:8px;
+    font-size:16px;
+}
+
+.register-submit {
     width:100%;
     padding:14px;
     margin-top:22px;
@@ -80,5 +122,45 @@ form button {
     cursor:pointer;
 }
 </style>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    function setupPasswordToggle(inputId, buttonId, eyeId) {
+        const password = document.getElementById(inputId);
+        const button = document.getElementById(buttonId);
+        const eye = document.getElementById(eyeId);
+
+        if (!password || !button || !eye) return;
+
+        button.addEventListener("click", function () {
+            const isPassword = password.type === "password";
+
+            password.type = isPassword ? "text" : "password";
+
+            eye.classList.toggle("fa-eye", !isPassword);
+            eye.classList.toggle("fa-eye-slash", isPassword);
+
+            button.setAttribute(
+                "aria-label",
+                isPassword ? "Hide password" : "Show password"
+            );
+        });
+    }
+
+    setupPasswordToggle(
+        "staffRegPassword",
+        "staffRegToggle",
+        "staffRegEye"
+    );
+
+    setupPasswordToggle(
+        "staffConfirmPassword",
+        "staffConfirmToggle",
+        "staffConfirmEye"
+    );
+
+});
+</script>
 
 {% endblock %}
