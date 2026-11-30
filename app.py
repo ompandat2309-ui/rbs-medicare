@@ -1,4 +1,5 @@
 import os
+import requests
 import smtplib
 import hmac
 from email.message import EmailMessage
@@ -78,6 +79,57 @@ def send_email(to_email, subject, body):
     except Exception as error:
         print("Email sending failed:", error)
         return False
+    
+def send_sms(to_phone, message):
+    api_key = os.environ.get("TEXTBEE_API_KEY")
+    device_id = os.environ.get("TEXTBEE_DEVICE_ID")
+
+    if not api_key or not device_id:
+        app.logger.error("TextBee configuration is missing.")
+        return False
+
+    if not to_phone:
+        app.logger.error("Patient phone number is missing.")
+        return False
+
+    phone = str(to_phone).strip().replace(" ", "").replace("-", "")
+
+    # Convert Indian 10-digit numbers to international format
+    if len(phone) == 10 and phone.isdigit():
+        phone = "+91" + phone
+    elif phone.startswith("91") and len(phone) == 12:
+        phone = "+" + phone
+
+    try:
+        response = requests.post(
+            "https://api.textbee.dev/api/v1/gateway/send-sms",
+            headers={
+                "x-api-key": api_key,
+                "Content-Type": "application/json"
+            },
+            json={
+                "recipients": [phone],
+                "message": message,
+                "deviceId": device_id
+            },
+            timeout=20
+        )
+
+        if response.status_code == 200:
+            app.logger.info("TextBee accepted SMS for %s", phone)
+            return True
+
+        app.logger.error(
+            "TextBee SMS failed: %s - %s",
+            response.status_code,
+            response.text[:500]
+        )
+        return False
+
+    except requests.RequestException:
+        app.logger.exception("TextBee SMS request failed.")
+        return False
+
 
 
 def send_appointment_reminders():
@@ -143,7 +195,19 @@ def send_appointment_reminders():
             )
             notification.email_status = "Sent" if email_sent else "Failed"
             db.session.commit()
+        # Send 24-hour appointment reminder SMS
+        patient = appointment.patient
 
+        if patient and patient.phone:
+            sms_message = (
+                f"Hello {patient.name}, reminder from RBS MEDICARE: "
+                f"Your appointment with Dr. {appointment.doctor.name} "
+                f"is tomorrow at {appointment.appointment_time} "
+                f"on {appointment.appointment_date}. "
+                f"Please arrive on time."
+            )
+
+            send_sms(patient.phone, sms_message)
         sent_count += 1
 
     return {"checked": checked_count, "notifications_created": sent_count}
@@ -492,6 +556,9 @@ def mark_notification_read(notification_id):
 @patient_login_required
 
 
+
+@app.route("/patient/book-appointment", methods=["GET", "POST"])
+@patient_login_required
 def patient_book_appointment():
     doctors = Doctor.query.order_by(Doctor.name).all()
 
@@ -564,6 +631,22 @@ def patient_book_appointment():
 
                         db.session.add(appointment)
                         db.session.commit()
+
+                        # Send appointment booking SMS
+                        patient = db.session.get(
+                            Patient, appointment.patient_id
+                        )
+
+                        if patient and patient.phone:
+                            sms_message = (
+                                f"Hello {patient.name}, your appointment request at "
+                                f"RBS MEDICARE has been received. "
+                                f"Doctor: Dr. {doctor.name}. "
+                                f"Date: {appointment_date}, Time: {appointment_time}. "
+                                f"Status: Pending Admin Approval."
+                            )
+
+                            send_sms(patient.phone, sms_message)
 
                         flash(
                             "Appointment request submitted! "
