@@ -1,10 +1,14 @@
 import os
+import smtplib
+import hmac
+from email.message import EmailMessage
 from functools import wraps
-from datetime import datetime
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Admin, Patient, Doctor, Appointment, Bill, Staff, PatientAccount
+from models import db, Admin, Patient, Doctor, Appointment, Bill, Staff, PatientAccount, Notification
 from sqlalchemy import inspect, text
 
 app = Flask(__name__)
@@ -34,11 +38,116 @@ app.config["UPLOAD_FOLDER"] = os.path.join(
 )
 
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+# Email Configuration
+app.config["MAIL_SERVER"] = "smtp.gmail.com"
+app.config["MAIL_PORT"] = 587
+app.config["MAIL_USE_TLS"] = True
+app.config["MAIL_USERNAME"] = os.environ.get("MAIL_USERNAME")
+app.config["MAIL_PASSWORD"] = os.environ.get("MAIL_PASSWORD")
 
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 db.init_app(app)
+
+def send_email(to_email, subject, body):
+    if not app.config["MAIL_USERNAME"] or not app.config["MAIL_PASSWORD"]:
+        print("Email configuration is missing.")
+        return False
+
+    try:
+        message = EmailMessage()
+        message["Subject"] = subject
+        message["From"] = app.config["MAIL_USERNAME"]
+        message["To"] = to_email
+        message.set_content(body)
+
+        with smtplib.SMTP(
+            app.config["MAIL_SERVER"],
+            app.config["MAIL_PORT"]
+        ) as server:
+            server.starttls()
+            server.login(
+                app.config["MAIL_USERNAME"],
+                app.config["MAIL_PASSWORD"]
+            )
+            server.send_message(message)
+
+        return True
+
+    except Exception as error:
+        print("Email sending failed:", error)
+        return False
+
+
+def send_appointment_reminders():
+    """Send one reminder for scheduled appointments about 24 hours away (India time)."""
+    india_tz = ZoneInfo("Asia/Kolkata")
+    now = datetime.now(india_tz)
+    window_start = now + timedelta(hours=23, minutes=30)
+    window_end = now + timedelta(hours=24, minutes=30)
+    sent_count = 0
+    checked_count = 0
+
+    appointments = Appointment.query.filter_by(status="Scheduled").all()
+
+    for appointment in appointments:
+        try:
+            appointment_datetime = datetime.strptime(
+                f"{appointment.appointment_date} {appointment.appointment_time}",
+                "%Y-%m-%d %H:%M"
+            ).replace(tzinfo=india_tz)
+        except (TypeError, ValueError):
+            continue
+
+        if not (window_start <= appointment_datetime <= window_end):
+            continue
+
+        checked_count += 1
+        existing_reminder = Notification.query.filter_by(
+            appointment_id=appointment.id,
+            notification_type="Appointment Reminder"
+        ).first()
+        if existing_reminder:
+            continue
+
+        notification = Notification(
+            patient_id=appointment.patient_id,
+            appointment_id=appointment.id,
+            title="Appointment Reminder",
+            message=(
+                f"Reminder: Your appointment with Dr. {appointment.doctor.name} "
+                f"is scheduled for {appointment.appointment_date} "
+                f"at {appointment.appointment_time}."
+            ),
+            notification_type="Appointment Reminder",
+            email_status="Not Sent"
+        )
+        db.session.add(notification)
+        db.session.commit()
+
+        patient_email = appointment.patient.email
+        if patient_email:
+            email_sent = send_email(
+                patient_email,
+                "RBS MEDICARE - Appointment Reminder",
+                (
+                    f"Dear {appointment.patient.name},\n\n"
+                    "This is a reminder for your upcoming appointment.\n\n"
+                    f"Doctor: Dr. {appointment.doctor.name}\n"
+                    f"Date: {appointment.appointment_date}\n"
+                    f"Time: {appointment.appointment_time}\n\n"
+                    "Please arrive on time.\n\n"
+                    "Thank you,\nRBS MEDICARE"
+                )
+            )
+            notification.email_status = "Sent" if email_sent else "Failed"
+            db.session.commit()
+
+        sent_count += 1
+
+    return {"checked": checked_count, "notifications_created": sent_count}
+
 
 def login_required(view):
     @wraps(view)
@@ -115,6 +224,27 @@ def seed_database():
 with app.app_context():
     seed_database()
     
+@app.route("/internal/send-appointment-reminders", methods=["GET", "POST"])
+def trigger_appointment_reminders():
+    expected_token = os.environ.get("REMINDER_TOKEN", "")
+    supplied_token = (
+        request.headers.get("X-Reminder-Token", "")
+        or request.args.get("token", "")
+    )
+
+    if not expected_token or not supplied_token or not hmac.compare_digest(
+        expected_token, supplied_token
+    ):
+        return "Unauthorized", 401, {"Content-Type": "text/plain"}
+
+    try:
+        send_appointment_reminders()
+        return "OK", 200, {"Content-Type": "text/plain"}
+    except Exception as error:
+        app.logger.exception("Appointment reminder job failed")
+        return "ERROR", 500, {"Content-Type": "text/plain"}
+
+
 @app.route("/")
 def index():
     return redirect(url_for("dashboard") if "admin_id" in session else url_for("login"))
@@ -319,17 +449,43 @@ def patient_login():
     return render_template("patient_login.html")
 
 
+
 @app.route("/patient/dashboard")
 @patient_login_required
 def patient_dashboard():
     patient = Patient.query.get_or_404(session["patient_id"])
 
+    notifications = Notification.query.filter_by(
+        patient_id=patient.id
+    ).order_by(Notification.created_at.desc()).all()
+
+    unread_notifications = Notification.query.filter_by(
+        patient_id=patient.id,
+        is_read=False
+    ).count()
+
     return render_template(
         "patient_dashboard.html",
         patient=patient,
-        appointments=patient.appointments
+        appointments=patient.appointments,
+        notifications=notifications,
+        unread_notifications=unread_notifications
     )
 
+@app.route("/patient/notifications/<int:notification_id>/read", methods=["POST"])
+@patient_login_required
+def mark_notification_read(notification_id):
+    patient_id = session["patient_id"]
+
+    notification = Notification.query.filter_by(
+        id=notification_id,
+        patient_id=patient_id
+    ).first_or_404()
+
+    notification.is_read = True
+    db.session.commit()
+
+    return redirect(url_for("patient_dashboard"))
 
 @app.route("/patient/book-appointment", methods=["GET", "POST"])
 @patient_login_required
@@ -634,15 +790,93 @@ def appointments():
 def appointment_status(appointment_id):
     appointment = Appointment.query.get_or_404(appointment_id)
     status = request.form.get("status")
+    reason = request.form.get("reason", "").strip()
 
-    if status in ["Pending", "Scheduled", "Completed", "Cancelled"]:
-        appointment.status = status
-        db.session.commit()
-        flash("Appointment status updated successfully.", "success")
-    else:
+    if status not in ["Pending", "Scheduled", "Completed", "Cancelled", "Rejected"]:
         flash("Invalid appointment status.", "danger")
+        return redirect(url_for("appointments"))
+
+    if status == "Rejected" and not reason:
+        flash("Please provide a rejection reason.", "danger")
+        return redirect(url_for("appointments"))
+
+    if appointment.status == status:
+        flash("Appointment already has this status.", "info")
+        return redirect(url_for("appointments"))
+
+    appointment.status = status
+    notification = None
+    email_subject = None
+    email_body = None
+
+    if status == "Scheduled":
+        notification = Notification(
+            patient_id=appointment.patient_id,
+            appointment_id=appointment.id,
+            title="Appointment Approved",
+            message=(
+                f"Your appointment with Dr. {appointment.doctor.name} "
+                f"on {appointment.appointment_date} at "
+                f"{appointment.appointment_time} has been approved."
+            ),
+            notification_type="Appointment Approved"
+        )
+
+        email_subject = "RBS MEDICARE - Appointment Approved"
+        email_body = (
+            f"Dear {appointment.patient.name},\n\n"
+            "Your appointment has been approved successfully.\n\n"
+            f"Doctor: Dr. {appointment.doctor.name}\n"
+            f"Date: {appointment.appointment_date}\n"
+            f"Time: {appointment.appointment_time}\n\n"
+            "Thank you for choosing RBS MEDICARE."
+        )
+
+    elif status == "Rejected":
+        notification = Notification(
+            patient_id=appointment.patient_id,
+            appointment_id=appointment.id,
+            title="Appointment Rejected",
+            message=f"Your appointment request was rejected. Reason: {reason}",
+            notification_type="Appointment Rejected"
+        )
+
+        email_subject = "RBS MEDICARE - Appointment Rejected"
+        email_body = (
+            f"Dear {appointment.patient.name},\n\n"
+            "Unfortunately, your appointment request has been rejected.\n\n"
+            f"Doctor: Dr. {appointment.doctor.name}\n"
+            f"Date: {appointment.appointment_date}\n"
+            f"Time: {appointment.appointment_time}\n"
+            f"Reason: {reason}\n\n"
+            "For further assistance, please contact RBS MEDICARE."
+        )
+
+    if notification:
+        db.session.add(notification)
+
+    db.session.commit()
+
+    if email_subject and appointment.patient.email:
+        email_sent = send_email(
+            appointment.patient.email,
+            email_subject,
+            email_body
+        )
+
+        if notification:
+            notification.email_status = "Sent" if email_sent else "Failed"
+            db.session.commit()
+
+        if email_sent:
+            flash("Appointment updated and patient email sent successfully.", "success")
+        else:
+            flash("Appointment updated. In-app notification saved, but email could not be sent.", "warning")
+    else:
+        flash("Appointment status updated successfully.", "success")
 
     return redirect(url_for("appointments"))
+
 
 
 @app.route("/billing", methods=["GET", "POST"])

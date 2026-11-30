@@ -143,39 +143,49 @@
 
                     <td>
 
-                        <form method="POST"
-                              action="{{ url_for('appointment_status', appointment_id=a.id) }}"
-                              class="inline-form">
+                        
+<form method="POST"
+      action="{{ url_for('appointment_status', appointment_id=a.id) }}"
+      class="inline-form">
 
-                            <select name="status">
+    <select name="status">
+        <option value="Pending"
+            {{ 'selected' if a.status=='Pending' }}>
+            Pending
+        </option>
 
-                                <option value="Pending"
-                                    {{ 'selected' if a.status=='Pending' }}>
-                                    Pending
-                                </option>
+        <option value="Scheduled"
+            {{ 'selected' if a.status=='Scheduled' }}>
+            Scheduled (Approve)
+        </option>
 
-                                <option value="Scheduled"
-                                    {{ 'selected' if a.status=='Scheduled' }}>
-                                    Scheduled (Approve)
-                                </option>
+        <option value="Rejected"
+            {{ 'selected' if a.status=='Rejected' }}>
+            Rejected
+        </option>
 
-                                <option value="Completed"
-                                    {{ 'selected' if a.status=='Completed' }}>
-                                    Completed
-                                </option>
+        <option value="Completed"
+            {{ 'selected' if a.status=='Completed' }}>
+            Completed
+        </option>
 
-                                <option value="Cancelled"
-                                    {{ 'selected' if a.status=='Cancelled' }}>
-                                    Cancelled (Reject)
-                                </option>
+        <option value="Cancelled"
+            {{ 'selected' if a.status=='Cancelled' }}>
+            Cancelled
+        </option>
+    </select>
 
-                            </select>
+    <input type="text"
+           name="reason"
+           placeholder="Rejection reason (if rejecting)"
+           maxlength="255">
 
-                            <button class="icon-btn" type="submit">
-                                <i class="fa-solid fa-check"></i>
-                            </button>
+    <button class="icon-btn" type="submit">
+        <i class="fa-solid fa-check"></i>
+    </button>
 
-                        </form>
+</form>
+
 
                     </td>
 

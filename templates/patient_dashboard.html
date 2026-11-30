@@ -93,7 +93,7 @@ background:#fff; border-radius:15px; color:#172033;">
                         Completed
                     </span>
 
-                    {% elif appointment.status == "Cancelled" %}
+                    {% elif appointment.status in ["Cancelled", "Rejected"] %}
 
                     <span style="background:#f8d7da; color:#721c24;
                     padding:6px 12px; border-radius:20px;
@@ -119,6 +119,82 @@ background:#fff; border-radius:15px; color:#172033;">
     {% else %}
 
     <p>You have no appointments yet.</p>
+
+    {% endif %}
+
+    <hr>
+
+    <!-- Patient Notifications -->
+    <h2>
+        <i class="fa-solid fa-bell"></i>
+        My Notifications
+
+        {% if unread_notifications > 0 %}
+        <span style="background:#dc3545; color:white;
+        padding:4px 10px; border-radius:20px; font-size:13px;">
+            {{ unread_notifications }} New
+        </span>
+        {% endif %}
+    </h2>
+
+    {% if notifications %}
+
+        {% for notification in notifications %}
+
+        <div style="padding:16px; margin:12px 0;
+        border-radius:10px;
+        border:1px solid #dce5ed;
+        background:{{ '#eaf4ff' if not notification.is_read else '#f8fafc' }};">
+
+            <div style="display:flex; justify-content:space-between;
+            flex-wrap:wrap; gap:8px;">
+
+                <strong>{{ notification.title }}</strong>
+
+              {% if not notification.is_read %}
+
+<span style="color:#087f70; font-size:12px;
+font-weight:bold;">NEW</span>
+
+<form method="POST"
+      action="{{ url_for('mark_notification_read', notification_id=notification.id) }}"
+      style="margin-top:10px;">
+
+    <button type="submit"
+            style="background:#087f70; color:white;
+            border:none; padding:7px 14px;
+            border-radius:6px; cursor:pointer;">
+        Mark as Read
+    </button>
+
+</form>
+
+{% else %}
+
+<span style="color:#777; font-size:12px;">READ</span>
+
+{% endif %}
+
+            </div>
+
+            <p style="margin:10px 0; line-height:1.6;">
+                {{ notification.message }}
+            </p>
+
+            <small style="color:#777;">
+                {{ notification.created_at.strftime('%d %b %Y, %I:%M %p') }}
+            </small>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p style="color:#777; padding:15px 0;">
+            <i class="fa-regular fa-bell-slash"></i>
+            No notifications yet. Your appointment updates will appear here.
+        </p>
 
     {% endif %}
 
