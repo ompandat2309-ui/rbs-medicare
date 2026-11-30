@@ -552,10 +552,6 @@ def mark_notification_read(notification_id):
 
     return redirect(url_for("patient_dashboard"))
 
-@app.route("/patient/book-appointment", methods=["GET", "POST"])
-@patient_login_required
-
-
 
 @app.route("/patient/book-appointment", methods=["GET", "POST"])
 @patient_login_required
