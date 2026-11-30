@@ -226,6 +226,7 @@ with app.app_context():
     
 @app.route("/internal/send-appointment-reminders", methods=["GET", "POST"])
 def trigger_appointment_reminders():
+    app.logger.warning("REMINDER ENDPOINT HIT")
     expected_token = os.environ.get("REMINDER_TOKEN", "")
     supplied_token = (
         request.headers.get("X-Reminder-Token", "")
