@@ -1,3 +1,6 @@
+import json
+import urllib.request
+import urllib.error
 import os
 import requests
 import smtplib
@@ -59,35 +62,55 @@ os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 db.init_app(app)
 
+
 def send_email(to_email, subject, body):
-    if not app.config["MAIL_USERNAME"] or not app.config["MAIL_PASSWORD"]:
-        print("Email configuration is missing.")
+    api_key = os.environ.get("BREVO_API_KEY")
+    sender_email = os.environ.get("BREVO_SENDER_EMAIL")
+
+    if not api_key or not sender_email:
+        print("Brevo configuration is missing.")
         return False
 
     try:
-        message = EmailMessage()
-        message["Subject"] = subject
-        message["From"] = app.config["MAIL_USERNAME"]
-        message["To"] = to_email
-        message.set_content(body)
+        url = "https://api.brevo.com/v3/smtp/email"
 
-        with smtplib.SMTP(
-    app.config["MAIL_SERVER"],
-    app.config["MAIL_PORT"],
-    timeout=10
-) as server:
-            server.starttls()
-            server.login(
-                app.config["MAIL_USERNAME"],
-                app.config["MAIL_PASSWORD"]
-            )
-            server.send_message(message)
+        payload = {
+            "sender": {
+                "name": "RBS MEDICARE",
+                "email": sender_email
+            },
+            "to": [
+                {"email": to_email}
+            ],
+            "subject": subject,
+            "textContent": body
+        }
 
-        return True
+        data = json.dumps(payload).encode("utf-8")
+
+        request = urllib.request.Request(
+            url,
+            data=data,
+            headers={
+                "api-key": api_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            method="POST"
+        )
+
+        with urllib.request.urlopen(request, timeout=15) as response:
+            print("Brevo email response:", response.status)
+            return 200 <= response.status < 300
+
+    except urllib.error.HTTPError as error:
+        print("Brevo API error:", error.code, error.read().decode())
+        return False
 
     except Exception as error:
         print("Email sending failed:", error)
         return False
+
     
 def send_sms(to_phone, message):
     api_key = os.environ.get("TEXTBEE_API_KEY")
