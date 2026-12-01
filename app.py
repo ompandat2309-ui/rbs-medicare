@@ -72,9 +72,10 @@ def send_email(to_email, subject, body):
         message.set_content(body)
 
         with smtplib.SMTP(
-            app.config["MAIL_SERVER"],
-            app.config["MAIL_PORT"]
-        ) as server:
+    app.config["MAIL_SERVER"],
+    app.config["MAIL_PORT"],
+    timeout=10
+) as server:
             server.starttls()
             server.login(
                 app.config["MAIL_USERNAME"],
