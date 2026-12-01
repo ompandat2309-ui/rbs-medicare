@@ -34,6 +34,14 @@ else:
 
 
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+if database_url:
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        "pool_timeout": 30,
+        "pool_size": 5,
+        "max_overflow": 2
+    }
 app.config["UPLOAD_FOLDER"] = os.path.join(
     app.root_path, "static", "uploads"
 )
