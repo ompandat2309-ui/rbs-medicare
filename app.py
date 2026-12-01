@@ -1,4 +1,5 @@
 import json
+import base64
 import urllib.request
 import urllib.error
 import os
@@ -6,6 +7,12 @@ import requests
 import smtplib
 import hmac
 from email.message import EmailMessage
+from io import BytesIO
+from reportlab.lib.pagesizes import A4
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib import colors
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.enums import TA_CENTER
 from functools import wraps
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -111,7 +118,167 @@ def send_email(to_email, subject, body):
         print("Email sending failed:", error)
         return False
 
+def send_bill_email(to_email, bill, pdf_data):
+    api_key = os.getenv("BREVO_API_KEY")
+    sender_email = os.getenv("BREVO_SENDER_EMAIL")
+
+    if not api_key or not sender_email:
+        app.logger.error("Brevo email configuration missing.")
+        return False
+
+    payload = {
+        "sender": {
+            "name": "RBS MEDICARE",
+            "email": sender_email
+        },
+        "to": [{"email": to_email}],
+        "subject": f"RBS MEDICARE - Bill #{bill.id} Generated",
+        "textContent": (
+            f"Dear {bill.patient.name},\n\n"
+            "Your hospital bill has been generated.\n\n"
+            f"Bill ID: {bill.id}\n"
+            f"Description: {bill.description}\n"
+            f"Amount: INR {bill.amount:,.2f}\n"
+            f"Bill Date: {bill.bill_date.strftime('%d-%m-%Y')}\n"
+            f"Payment Status: {bill.payment_status}\n\n"
+            "Please find your bill receipt attached as a PDF.\n\n"
+            "Thank you,\nRBS MEDICARE"
+        ),
+        "attachment": [{
+            "name": f"RBS_MEDICARE_Bill_{bill.id}.pdf",
+            "content": base64.b64encode(pdf_data).decode("ascii")
+        }]
+    }
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return 200 <= response.status < 300
+
+    except urllib.error.HTTPError as error:
+        app.logger.error(
+            "Bill email failed: %s",
+            error.read().decode("utf-8", errors="replace")
+        )
+        return False
+
+    except Exception:
+        app.logger.exception("Bill email sending error.")
+        return False
+
     
+def generate_bill_pdf(bill):
+    buffer = BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=50,
+        leftMargin=50,
+        topMargin=50,
+        bottomMargin=50
+    )
+
+    styles = getSampleStyleSheet()
+
+    elements = []
+
+    title_style = ParagraphStyle(
+        "HospitalTitle",
+        parent=styles["Title"],
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#123B65"),
+        fontSize=24,
+        spaceAfter=8
+    )
+
+    elements.append(
+        Paragraph("RBS MEDICARE", title_style)
+    )
+
+    elements.append(
+        Paragraph(
+            "HOSPITAL MANAGEMENT SYSTEM",
+            ParagraphStyle(
+                "Subtitle",
+                parent=styles["Normal"],
+                alignment=TA_CENTER,
+                fontSize=10
+            )
+        )
+    )
+
+    elements.append(Spacer(1, 30))
+
+    elements.append(
+        Paragraph("PATIENT BILL RECEIPT", styles["Heading1"])
+    )
+
+    elements.append(Spacer(1, 15))
+
+    patient = bill.patient
+
+    bill_data = [
+        ["Bill ID", str(bill.id)],
+        ["Patient Name", patient.name],
+        ["Phone", patient.phone or "N/A"],
+        ["Email", patient.email or "N/A"],
+        ["Bill Date", bill.bill_date.strftime("%d-%m-%Y")],
+        ["Description", bill.description],
+        ["Bill Amount", f"INR {bill.amount:,.2f}"],
+        ["Payment Status", bill.payment_status]
+    ]
+
+    table = Table(
+        bill_data,
+        colWidths=[150, 330]
+    )
+
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (0, -1),
+         colors.HexColor("#E8F0F8")),
+        ("TEXTCOLOR", (0, 0), (0, -1),
+         colors.HexColor("#123B65")),
+        ("FONTNAME", (0, 0), (-1, -1), "Helvetica"),
+        ("FONTSIZE", (0, 0), (-1, -1), 10),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("PADDING", (0, 0), (-1, -1), 12),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE")
+    ]))
+
+    elements.append(table)
+    elements.append(Spacer(1, 35))
+
+    elements.append(
+        Paragraph(
+            "Thank you for choosing RBS MEDICARE.",
+            ParagraphStyle(
+                "Footer",
+                parent=styles["Normal"],
+                alignment=TA_CENTER,
+                fontSize=11,
+                textColor=colors.HexColor("#123B65")
+            )
+        )
+    )
+
+    doc.build(elements)
+
+    pdf_data = buffer.getvalue()
+    buffer.close()
+
+    return pdf_data
+
 def send_sms(to_phone, message):
     api_key = os.environ.get("TEXTBEE_API_KEY")
     device_id = os.environ.get("TEXTBEE_DEVICE_ID")
@@ -360,6 +527,7 @@ def login():
         flash("Invalid username or password.", "danger")
     return render_template("login.html")
  
+
 @app.route("/staff/register", methods=["GET", "POST"])
 def staff_register():
     if request.method == "POST":
@@ -378,6 +546,8 @@ def staff_register():
 
         if not all([name, username, email, phone, role, password]):
             flash("Please fill in all required fields.", "danger")
+        elif not phone.isdigit() or len(phone) != 10:
+            flash("Phone number must contain exactly 10 digits.", "danger")
         elif role not in allowed_roles:
             flash("Invalid staff role selected.", "danger")
         elif len(password) < 8:
@@ -457,6 +627,7 @@ def staff_logout():
     return redirect(url_for("staff_login"))
 
 
+
 @app.route("/patient/register", methods=["GET", "POST"])
 def patient_register():
     if request.method == "POST":
@@ -472,6 +643,9 @@ def patient_register():
 
         if not all([name, age_text, gender, phone, email, username, password]):
             flash("Please fill in all required fields.", "danger")
+
+        elif not phone.isdigit() or len(phone) != 10:
+            flash("Phone number must contain exactly 10 digits.", "danger")
 
         else:
             try:
@@ -521,6 +695,7 @@ def patient_register():
                 return redirect(url_for("patient_login"))
 
     return render_template("patient_register.html")
+
 
 
 @app.route("/patient/login", methods=["GET", "POST"])
@@ -801,31 +976,55 @@ def reject_staff(staff_id):
 
 @app.route("/patients", methods=["GET", "POST"])
 @login_required
+
 def patients():
     if request.method == "POST":
         try:
+            phone = request.form["phone"].strip()
+            email = request.form.get("email", "").strip().lower()
+
+            if not phone.isdigit() or len(phone) != 10:
+                raise ValueError("Phone number must contain exactly 10 digits.")
+
             patient = Patient(
                 name=request.form["name"].strip(),
                 age=int(request.form["age"]),
                 gender=request.form["gender"],
-                phone=request.form["phone"].strip(),
-                email=request.form.get("email", "").strip(),
+                phone=phone,
+                email=email,
                 address=request.form.get("address", "").strip()
             )
+
             if patient.age < 0 or patient.age > 120:
                 raise ValueError("Enter a valid age between 0 and 120.")
+
             db.session.add(patient)
             db.session.commit()
             flash("Patient added successfully.", "success")
+
         except (ValueError, KeyError):
             db.session.rollback()
             flash("Please enter valid patient details.", "danger")
+
         return redirect(url_for("patients"))
+
     q = request.args.get("q", "").strip()
     query = Patient.query
+
     if q:
-        query = query.filter(db.or_(Patient.name.ilike(f"%{q}%"), Patient.phone.ilike(f"%{q}%")))
-    return render_template("patients.html", patients=query.order_by(Patient.id.desc()).all(), search=q)
+        query = query.filter(
+            db.or_(
+                Patient.name.ilike(f"%{q}%"),
+                Patient.phone.ilike(f"%{q}%")
+            )
+        )
+
+    return render_template(
+        "patients.html",
+        patients=query.order_by(Patient.id.desc()).all(),
+        search=q
+    )
+
 
 @app.route("/patients/<int:patient_id>/delete", methods=["POST"])
 @login_required
@@ -841,24 +1040,46 @@ def delete_patient(patient_id):
 
 @app.route("/doctors", methods=["GET", "POST"])
 @login_required
+
 def doctors():
     if request.method == "POST":
+        phone = request.form["phone"].strip()
+        email = request.form.get("email", "").strip().lower()
+
+        if not phone.isdigit() or len(phone) != 10:
+            flash("Phone number must contain exactly 10 digits.", "danger")
+            return redirect(url_for("doctors"))
+
         doctor = Doctor(
             name=request.form["name"].strip(),
             specialization=request.form["specialization"].strip(),
-            phone=request.form["phone"].strip(),
-            email=request.form.get("email", "").strip(),
+            phone=phone,
+            email=email,
             available_days=request.form.get("available_days", "").strip()
         )
+
         db.session.add(doctor)
         db.session.commit()
         flash("Doctor added successfully.", "success")
         return redirect(url_for("doctors"))
+
     q = request.args.get("q", "").strip()
     query = Doctor.query
+
     if q:
-        query = query.filter(db.or_(Doctor.name.ilike(f"%{q}%"), Doctor.specialization.ilike(f"%{q}%")))
-    return render_template("doctors.html", doctors=query.order_by(Doctor.id.desc()).all(), search=q)
+        query = query.filter(
+            db.or_(
+                Doctor.name.ilike(f"%{q}%"),
+                Doctor.specialization.ilike(f"%{q}%")
+            )
+        )
+
+    return render_template(
+        "doctors.html",
+        doctors=query.order_by(Doctor.id.desc()).all(),
+        search=q
+    )
+
 
 @app.route("/doctors/<int:doctor_id>/delete", methods=["POST"])
 @login_required
@@ -987,7 +1208,39 @@ def appointment_status(appointment_id):
     else:
         flash("Appointment status updated successfully.", "success")
 
+    # Send appointment status SMS
+    if status == "Scheduled":
+        sms_message = (
+            f"Hello {appointment.patient.name}, "
+            f"your appointment at RBS MEDICARE has been scheduled successfully. "
+            f"Doctor: Dr. {appointment.doctor.name}. "
+            f"Date: {appointment.appointment_date}. "
+            f"Time: {appointment.appointment_time}. "
+            "Thank you!"
+        )
+
+    elif status == "Rejected":
+        sms_message = (
+            f"Hello {appointment.patient.name}, "
+            f"your appointment request at RBS MEDICARE has been rejected. "
+            f"Reason: {reason}"
+        )
+
+    else:
+        sms_message = None
+
+    if sms_message and appointment.patient.phone:
+        sms_sent = send_sms(
+            appointment.patient.phone,
+            sms_message
+        )
+        app.logger.info(
+            "Appointment status SMS result: %s",
+            "Sent" if sms_sent else "Failed"
+        )
+
     return redirect(url_for("appointments"))
+
 
 
 
@@ -995,24 +1248,87 @@ def appointment_status(appointment_id):
 @login_required
 def billing():
     if request.method == "POST":
-        patient = Patient.query.get(request.form.get("patient_id", type=int))
+        patient = Patient.query.get(
+            request.form.get("patient_id", type=int)
+        )
+
         try:
             amount = float(request.form["amount"])
+
             if amount <= 0:
                 raise ValueError()
+
             if not patient:
                 raise ValueError()
-            bill = Bill(patient_id=patient.id, description=request.form["description"].strip(),
-                        amount=amount, payment_status=request.form.get("payment_status", "Pending"))
+
+            bill = Bill(
+                patient_id=patient.id,
+                description=request.form["description"].strip(),
+                amount=amount,
+                payment_status=request.form.get("payment_status", "Pending")
+            )
+
             db.session.add(bill)
             db.session.commit()
+
             flash("Bill created successfully.", "success")
+
+            # Generate PDF and send email
+            if patient.email:
+                try:
+                    pdf_data = generate_bill_pdf(bill)
+                    email_sent = send_bill_email(
+                        patient.email,
+                        bill,
+                        pdf_data
+                    )
+
+                    if email_sent:
+                        flash("Bill PDF emailed successfully.", "success")
+                    else:
+                        flash("Bill created, but email could not be sent.", "warning")
+
+                except Exception:
+                    app.logger.exception("Bill PDF/email error.")
+                    flash("Bill created, but PDF email failed.", "warning")
+            else:
+                flash("Patient email address is not available.", "warning")
+
+            # Send bill SMS
+            if patient.phone:
+                sms_message = (
+                    f"Hello {patient.name}, your bill has been generated "
+                    f"at RBS MEDICARE. Bill ID: {bill.id}. "
+                    f"Amount: INR {bill.amount:,.2f}. "
+                    f"Payment status: {bill.payment_status}. "
+                    "Please check your email for the PDF receipt."
+                )
+
+                try:
+                    sms_sent = send_sms(patient.phone, sms_message)
+
+                    if sms_sent:
+                        flash("Bill SMS sent successfully.", "success")
+                    else:
+                        flash("Bill created, but SMS could not be sent.", "warning")
+
+                except Exception:
+                    app.logger.exception("Bill SMS sending error.")
+                    flash("Bill created, but SMS failed.", "warning")
+            else:
+                flash("Patient phone number is not available.", "warning")
+
         except (ValueError, KeyError):
             db.session.rollback()
             flash("Enter valid billing details.", "danger")
+
         return redirect(url_for("billing"))
-    return render_template("billing.html", bills=Bill.query.order_by(Bill.id.desc()).all(),
-                           patients=Patient.query.order_by(Patient.name).all())
+
+    return render_template(
+        "billing.html",
+        bills=Bill.query.order_by(Bill.id.desc()).all(),
+        patients=Patient.query.order_by(Patient.name).all()
+    )
 
 @app.route("/billing/<int:bill_id>/status", methods=["POST"])
 @login_required

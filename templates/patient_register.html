@@ -28,10 +28,27 @@ background:#fff; border-radius:15px; color:#172033;">
         </select>
 
         <label>Phone Number *</label>
-        <input type="tel" name="phone" required>
+<input
+    type="tel"
+    name="phone"
+    inputmode="numeric"
+    maxlength="10"
+    pattern="[0-9]{10}"
+    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+    placeholder="Enter 10 digit mobile number"
+    required
+>
 
-        <label>Email *</label>
-        <input type="email" name="email" required>
+<label>Email *</label>
+<input
+    type="email"
+    name="email"
+    oninput="this.value = this.value.toLowerCase()"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder="Enter email address"
+    required
+>
 
         <label>Address</label>
         <textarea name="address" rows="3"></textarea>

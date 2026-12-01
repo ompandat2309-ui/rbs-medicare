@@ -20,10 +20,27 @@ background:#fff; border-radius:15px; color:#172033;">
         <input type="text" name="username" required>
 
         <label>Email</label>
-        <input type="email" name="email" required>
+<input
+    type="email"
+    name="email"
+    oninput="this.value = this.value.toLowerCase()"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder="Enter email address"
+    required
+>
 
-        <label>Phone</label>
-        <input type="tel" name="phone" required>
+<label>Phone</label>
+<input
+    type="tel"
+    name="phone"
+    inputmode="numeric"
+    maxlength="10"
+    pattern="[0-9]{10}"
+    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+    placeholder="Enter 10 digit mobile number"
+    required
+>
 
         <label>Staff Role</label>
         <select name="role" required>

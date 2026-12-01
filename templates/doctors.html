@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}{% block title %}Doctors | MediCare{% endblock %}{% block page_heading %}Doctor Management{% endblock %}
 {% block content %}
 <div class="page-intro"><div><h3>Doctors</h3><p>Maintain doctor profiles and specializations.</p></div></div>
@@ -6,8 +7,33 @@
 <form method="POST" class="form-grid">
 <div class="field full-field"><label>Doctor Name *</label><input name="name" required placeholder="Dr. Full Name"></div>
 <div class="field full-field"><label>Specialization *</label><input name="specialization" required placeholder="e.g. Cardiologist"></div>
-<div class="field"><label>Phone *</label><input name="phone" required placeholder="Phone number"></div>
-<div class="field"><label>Email</label><input type="email" name="email" placeholder="Email address"></div>
+
+<div class="field">
+<label>Phone *</label>
+<input
+    type="tel"
+    name="phone"
+    inputmode="numeric"
+    maxlength="10"
+    pattern="[0-9]{10}"
+    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+    placeholder="Enter 10 digit mobile number"
+    required
+>
+</div>
+
+<div class="field">
+<label>Email</label>
+<input
+    type="email"
+    name="email"
+    oninput="this.value = this.value.toLowerCase()"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder="Enter email address"
+>
+</div>
+
 <div class="field full-field"><label>Available Days</label><input name="available_days" placeholder="e.g. Monday, Wednesday, Friday"></div>
 <div class="full-field"><button class="btn primary"><i class="fa-solid fa-plus"></i> Add Doctor</button></div></form></div>
 <div class="panel"><div class="panel-heading"><div><h3>Doctor Directory</h3><p>{{ doctors|length }} doctor(s) registered</p></div></div>

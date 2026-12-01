@@ -1,4 +1,8 @@
-{% extends "base.html" %}{% block title %}Patients | MediCare{% endblock %}{% block page_heading %}Patient Management{% endblock %}
+
+{% extends "base.html" %}
+{% block title %}Patients | MediCare{% endblock %}
+{% block page_heading %}Patient Management{% endblock %}
+
 {% block content %}
 <div class="page-intro"><div><h3>Patients</h3><p>Register and manage patient information.</p></div></div>
 <div class="two-col">
@@ -7,11 +11,37 @@
 <div class="field full-field"><label>Full Name *</label><input name="name" required placeholder="Patient full name"></div>
 <div class="field"><label>Age *</label><input type="number" name="age" min="0" max="120" required placeholder="Age"></div>
 <div class="field"><label>Gender *</label><select name="gender" required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-<div class="field"><label>Phone *</label><input name="phone" required placeholder="Phone number"></div>
-<div class="field"><label>Email</label><input type="email" name="email" placeholder="Email address"></div>
+
+<div class="field">
+<label>Phone *</label>
+<input
+    type="tel"
+    name="phone"
+    inputmode="numeric"
+    maxlength="10"
+    pattern="[0-9]{10}"
+    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+    placeholder="Enter 10 digit mobile number"
+    required
+>
+</div>
+
+<div class="field">
+<label>Email</label>
+<input
+    type="email"
+    name="email"
+    oninput="this.value = this.value.toLowerCase()"
+    autocapitalize="off"
+    spellcheck="false"
+    placeholder="Enter email address"
+>
+</div>
+
 <div class="field full-field"><label>Address</label><textarea name="address" rows="2" placeholder="Residential address"></textarea></div>
 <div class="full-field"><button class="btn primary" type="submit"><i class="fa-solid fa-plus"></i> Add Patient</button></div>
 </form></div>
+
 <div class="panel"><div class="panel-heading"><div><h3>Patient Directory</h3><p>{{ patients|length }} record(s) shown</p></div></div>
 <form class="search-form" method="GET"><input name="q" value="{{ search }}" placeholder="Search name or phone"><button class="btn secondary">Search</button></form>
 <div class="table-wrap"><table><thead><tr><th>Patient</th><th>Age / Gender</th><th>Phone</th><th>Action</th></tr></thead><tbody>
